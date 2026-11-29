@@ -462,7 +462,11 @@ git push && git push --tags
 
 - 릴리즈 워크플로우는 태그 버전과 `package.json` 버전이 다르면 실패한다.
 - 수동 실행이 필요하면 Actions 탭에서 `Release`를 `workflow_dispatch`로 돌린다.
-- `NPM_TOKEN` 시크릿(Automation 토큰) 필요.
+- npm 인증은 Trusted Publishing(OIDC)으로 한다. 토큰 시크릿이 필요 없다.
+  npmjs.com 패키지 설정의 Trusted Publisher에 `seongwon030/velog_mcp`,
+  워크플로 `release.yml`이 등록되어 있어야 하고, 워크플로에는
+  `id-token: write` 권한과 npm 11.5.1+(Node 24)가 필요하다.
+  (2026-11 이전에는 90일 만료 granular 토큰 `NPM_TOKEN`을 썼다.)
 - v0.10.0까지는 수동 배포였고, 이름을 임시로 바꿔 올리는 절차 때문에
   v0.11.0 ~ v0.20.0이 npm에 누락된 적이 있다. 그래서 자동화로 전환했다.
 
