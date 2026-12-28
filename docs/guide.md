@@ -7,6 +7,7 @@
 | 이렇게 말하면 | 이렇게 동작합니다 |
 | --- | --- |
 | "지난 7일 동안 내 블로그에서 가장 많이 읽힌 글과 유입 경로를 보여줘" | `velog_get_stats`로 [내 통계](#내-통계)를 조회합니다. |
+| "지난 30일 동안 조회수가 어떻게 달라졌어? 아직 많이 읽히는 옛 글에서 손볼 부분도 알려줘" | `blog_review`로 [성과를 비교하고 개선할 부분](#성과-비교와-글-개선)을 찾습니다. |
 | "이번 주 벨로그 트렌딩 주제별로 정리해줘" | `velog_trend_report`로 트렌딩 글을 가져와 주제별로 묶어 브리핑합니다. |
 | "내가 아직 안 쓴 인기 주제 3개 추천해줘" | `velog_topic_research`가 트렌딩 태그와 내 글의 태그를 비교해, 아직 안 다룬 주제를 찾습니다. |
 | "오늘 작업한 커밋들로 벨로그 글 써줘" | `velog_git_to_post`로 최근 커밋과 diff를 읽고, 그 내용으로 초안을 만듭니다. |
@@ -134,6 +135,7 @@ args = ["-y", "velog-mcp-claude"]
 | `write_post` | `topic`(필수), `tags`, `tone` | 비슷한 글을 찾아본 뒤 초안 작성 |
 | `trend_brief` | `timeframe` | 트렌딩 포스트를 주제별로 묶어 브리핑 |
 | `topic_ideas` | `focus_tags` | 아직 안 쓴 인기 주제 3개 제안 |
+| `blog_review` | `days`, `min_age_days` | 두 기간의 조회수 비교와 오래된 인기 글의 본문 검토 |
 | `commits_to_post` | `repo_path`, `since`, `tone` | 최근 커밋과 diff로 기술 블로그 초안 작성 |
 
 `tone`에는 "해요체", "합쇼체", "반말 회고체"처럼 원하는 말투를 적습니다. 생략하면 말투를 따로 지정하지 않습니다.
@@ -152,7 +154,7 @@ args = ["-y", "velog-mcp-claude"]
 | `velog_draft_post` | 포스트 초안 생성 |
 | `velog_publish_post` | 초안을 Velog에 발행 |
 | `velog_list_posts` | 내 포스트 목록 조회 |
-| `velog_get_post` | 특정 포스트 전체 내용 조회 (조회수 포함) |
+| `velog_get_post` | 특정 포스트 전체 내용 조회 (조회수 포함). `public_only: true`로 공개 글만 조회 가능 |
 | `velog_update_post` | 기존 포스트 수정 |
 | `velog_delete_post` | 포스트 삭제 |
 | `velog_upload_image` | 로컬 이미지를 Velog CDN에 업로드 |
@@ -210,11 +212,12 @@ args = ["-y", "velog-mcp-claude"]
 </details>
 
 <details>
-<summary><strong>내 계정</strong> (5개)</summary>
+<summary><strong>내 계정</strong> (6개)</summary>
 
 | 툴 | 설명 |
 | --- | --- |
 | `velog_get_stats` | 내 블로그 전체 또는 한 편의 기간별 조회수·유입 경로·기기 통계 |
+| `velog_performance_report` | 내 블로그의 조회수 증감과 검토할 공개 글 최대 3개 |
 | `velog_list_tags` | 내 태그 목록과 태그별 포스트 수 조회 |
 | `velog_list_temp_posts` | 임시저장 포스트 목록 조회 |
 | `velog_get_notifications` | 읽지 않은 알림 수 조회 (읽음 상태 유지) |
@@ -236,6 +239,17 @@ args = ["-y", "velog-mcp-claude"]
 - 한 편만 보려면 `velog_list_posts`나 인기 글 결과의 `post_id`를 함께 전달합니다. 이때 해당 글의 이전 주소로 들어온 조회도 합산됩니다.
 - 블로그 전체 조회에는 주소별 인기 글이 최대 50개 포함됩니다. 다음 페이지는 같은 기간에 `offset`으로 `next_offset` 값을 전달합니다. 값이 `null`이면 마지막 페이지입니다.
 - 조회수는 글마다 같은 IP의 하루 첫 조회만 셉니다. 오늘 수치는 진행 중이며, 2026년 12월 21일 이전 유입 경로와 기기는 알 수 없습니다.
+
+### 성과 비교와 글 개선
+
+`velog_performance_report`는 한국 시간으로 **어제까지 30일과 그 직전 30일**을 비교합니다. 예를 들어 `{"days":14,"min_age_days":90}`을 전달하면 2주씩 비교하고, 발행일과 마지막 수정일 중 늦은 날로부터 90일 이상 지난 글을 추천합니다.
+
+- `days`는 1~90일, `min_age_days`는 1일 이상입니다. 기본값은 각각 30일과 180일입니다.
+- 전체 조회수는 블로그 전체 집계입니다. 글별로는 각 기간 상위 50개 경로 중 현재 본인 공개 글로 확인된 주소를 비교합니다. 주소 변경 전 조회수는 합산하지 않습니다.
+- 순위가 잘려 확인할 수 없는 조회수와 증감은 `null`입니다. 이전 조회수가 0이면 증감 건수만 계산하고 증감률은 `null`로 둡니다.
+- 최근 상위 10개 경로에서 경과일 조건을 충족한 공개 글을 조회수순으로 최대 3개 추천합니다. 보고서에 글 본문은 들어가지 않습니다.
+
+본문까지 검토하려면 Claude Code에서 `/mcp__velog__blog_review`를 실행하세요. 추천된 글만 읽고 문단이나 코드 예시를 근거로 개선안을 제시합니다. 글을 수정하거나 발행하지 않습니다.
 
 ## Velog v3 사용 시 주의할 점
 

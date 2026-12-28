@@ -143,7 +143,7 @@ v3 GraphQL(`v3.velog.io/graphql`)에 `currentUser` 쿼리 확인됨. 팔로워 �
 
 v3에서 `post.views`는 조회 가능하다. 새 통계 대시보드의 기간별 집계와 동일한지는 확인되지 않았다.
 
-[내 통계](guide.md#내-통계) 조회는 `velog_get_stats`로 구현했다. 이후 두 기간의 조회수 비교와 오래된 인기 글 개선 추천을 검토한다.
+[내 통계](guide.md#내-통계)는 `velog_get_stats`로 조회한다. [두 기간 비교와 오래된 인기 글 개선 추천](guide.md#성과-비교와-글-개선)은 `velog_performance_report`와 `blog_review`로 구현했다.
 
 ---
 
@@ -160,11 +160,11 @@ v3에서 `post.views`는 조회 가능하다. 새 통계 대시보드의 기간�
 
 > **참고**: `velog_get_trending`(원시 목록 반환)과 `velog_trend_report`(Claude가 분석·요약까지 수행)는 별도 툴로 분리되어 있음. 브리핑 시나리오는 `trend_report` 단독으로 충분.
 
-### 내 글 성과 분석
+### 내 글 성과를 활용한 후속 주제 추천
 
 ```
-"내 포스트 중 제일 반응 좋은 거 알려줘"
-→ velog_list_posts(limit=50) → 각 post의 likes 비교 → 순위 정리
+"요즘 조회수가 늘어난 글을 바탕으로 후속 글 주제를 추천해 줘"
+→ velog_performance_report → 조회수가 늘어난 글 확인 → topic_ideas와 연계 검토
 ```
 
 ### 시리즈 기반 포스트 자동 발행

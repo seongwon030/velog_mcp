@@ -150,7 +150,7 @@ export async function graphql<T>(
   query: string,
   variables: Record<string, unknown> = {},
   config: VelogConfig | null = loadConfig(),
-  persist = true,
+  { persist = true, allowPartialData = false } = {},
 ): Promise<{ data: T; newConfig: VelogConfig | null }> {
   const operationName = query.match(/(?:mutation|query)\s+(\w+)/)?.[1];
   if (!operationName) throw new Error("GraphQL 작업 이름이 필요합니다.");
@@ -163,11 +163,17 @@ export async function graphql<T>(
   );
   const json = await readJson(response);
   if (json.errors?.length) {
-    if (json.errors[0]?.extensions?.code === "CHALLENGE_REQUIRED")
-      throw new Error("Velog 웹에서 접속 인증을 완료하세요.");
-    throw new Error(
-      `Velog ${operationName} 요청에 실패했습니다. 권한과 입력값을 확인하세요.`,
-    );
+    for (const error of json.errors) {
+      if (error?.extensions?.code === "CHALLENGE_REQUIRED")
+        throw new Error("Velog 웹에서 접속 인증을 완료하세요.");
+      const key = error?.path?.[0];
+      if (!allowPartialData || typeof key !== "string" || !json.data)
+        throw new Error(
+          `Velog ${operationName} 요청에 실패했습니다. 권한과 입력값을 확인하세요.`,
+        );
+      // 한 필드만 누락돼도 해당 글 전체를 제외하고 다른 글은 검증한다.
+      delete json.data[key];
+    }
   }
   if (!json.data || typeof json.data !== "object")
     throw new Error("Velog 응답에 데이터가 없습니다.");
@@ -236,7 +242,7 @@ export async function runSetup(): Promise<void> {
   try {
     const { data, newConfig } = await graphql<{
       currentUser: { username: string } | null;
-    }>(CURRENT_USER, {}, { access_token, refresh_token }, false);
+    }>(CURRENT_USER, {}, { access_token, refresh_token }, { persist: false });
     if (!data.currentUser?.username || !newConfig) {
       console.error(
         "유효하지 않은 토큰입니다. Velog에 로그인 상태를 확인하세요.",

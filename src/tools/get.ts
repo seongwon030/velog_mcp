@@ -25,6 +25,7 @@ const READ_POST = `
 export async function getPost(params: {
   url_slug: string;
   username?: string;
+  public_only?: boolean;
 }): Promise<{
   post_id: string;
   title: string;
@@ -63,11 +64,17 @@ export async function getPost(params: {
   }>(
     READ_POST,
     { input: { username, url_slug: params.url_slug } },
-    optionalConfig(),
+    params.public_only ? null : optionalConfig(),
   );
 
   if (!data.post?.id) {
     throw new Error(`포스트를 찾을 수 없습니다: ${params.url_slug}`);
+  }
+  if (
+    params.public_only &&
+    (data.post.is_private !== false || data.post.is_temp !== false)
+  ) {
+    throw new Error("공개된 포스트만 조회할 수 있습니다.");
   }
 
   return {

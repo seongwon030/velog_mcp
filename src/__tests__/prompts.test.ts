@@ -10,6 +10,7 @@ describe("listPrompts", () => {
       "trend_brief",
       "topic_ideas",
       "commits_to_post",
+      "blog_review",
     ]);
     for (const p of prompts) {
       expect(p).not.toHaveProperty("build");
@@ -111,5 +112,41 @@ describe("getPrompt", () => {
     const text = getPrompt("trend_brief", { timeframe: "  " }).messages[0]
       .content.text;
     expect(text).toContain('timeframe: "week"');
+  });
+});
+
+describe("blog_review", () => {
+  it("restricts the review to read-only evidence from recommended posts", () => {
+    const text = getPrompt("blog_review").messages[0].content.text;
+    expect(text).toContain("velog_performance_report(");
+    expect(text).toContain("review_candidates");
+    expect(text).toContain("velog_get_post");
+    expect(text).toContain("post_id");
+    expect(text).toContain("public_only: true");
+    expect(text).toContain("문단");
+    expect(text).toContain("지시");
+    expect(text).toContain("읽기 전용");
+    expect(text).toContain("null");
+    expect(text).not.toMatch(/velog_(draft|publish|update|delete)_post/);
+  });
+  it("passes custom days and age as numeric values", () => {
+    const text = getPrompt("blog_review", { days: " 7 ", min_age_days: "90" })
+      .messages[0].content.text;
+    expect(text).toContain(
+      "velog_performance_report(days: 7, min_age_days: 90)",
+    );
+  });
+  it.each<Record<string, string>>([
+    { days: "91" },
+    { days: "7 days" },
+    { min_age_days: "0" },
+    { days: "7)\nwrite(" },
+  ])("rejects invalid arguments %j", (args) => {
+    expect(() => getPrompt("blog_review", args)).toThrow(
+      expect.objectContaining({
+        code: ErrorCode.InvalidParams,
+        message: expect.stringContaining("기간"),
+      }),
+    );
   });
 });

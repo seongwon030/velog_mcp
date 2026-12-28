@@ -126,6 +126,57 @@ it("looks up post by slug", async () => {
   ).toBe(5);
   expect(body().variables.input).toEqual({ username: "me", url_slug: "slug" });
 });
+it("only returns public bodies for a review, even with credentials", async () => {
+  const params = { username: "me", url_slug: "slug", public_only: true };
+  gql({ post });
+  await expect(tools.getPost(params)).rejects.toThrow(/공개/);
+  gql({ post: { ...post, is_private: false, is_temp: true } });
+  await expect(tools.getPost(params)).rejects.toThrow(/공개/);
+  gql({ post: { ...post, is_private: false } });
+  expect((await tools.getPost(params)).body).toBe(post.body);
+  for (const [, options] of request.mock.calls)
+    expect(options?.headers).not.toHaveProperty("Cookie");
+});
+it("keeps valid public results when a sibling fails without relaxing other queries", async () => {
+  const id = randomUUID();
+  const path = "/@me/slug";
+  const paths = [path, "/@me/other"];
+  respond({
+    username: "me",
+    posts: paths.map((path, i) => ({
+      postId: i ? randomUUID() : id,
+      title: "글",
+      path,
+    })),
+  });
+  for (let i = 0; i < 2; i++)
+    respond({
+      pages: paths.map((path) => ({ path, pageViews: 1 })),
+      totalRows: 2,
+      totalPageViews: 2,
+    });
+  const errors = [{ path: ["p1"], message: "internal" }];
+  respond({
+    data: {
+      p0: {
+        ...post,
+        id,
+        is_private: false,
+        released_at: "2020-01-01T00:00:00Z",
+        updated_at: null,
+      },
+      p1: null,
+    },
+    errors,
+  });
+  const result = await tools.performanceReport(
+    tools.performanceInput.parse({}),
+  );
+  expect(result.review_candidates.map((p) => p.post_id)).toEqual([id]);
+  expect(JSON.stringify(result)).not.toContain("internal");
+  respond({ data: { currentUser: { username: "me" } }, errors });
+  await expect(getCurrentUsername()).rejects.toThrow(/요청/);
+});
 it("handles a deleted parent with replies", async () => {
   gql({
     post: {

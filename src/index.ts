@@ -36,6 +36,8 @@ import {
   listSeries,
   listTags,
   listTempPosts,
+  performanceInput,
+  performanceReport,
   publishPost,
   searchPosts,
   statsInput,
@@ -217,6 +219,11 @@ server.setRequestHandler(ListToolsRequestSchema, async () => ({
           username: {
             type: "string",
             description: "포스트 작성자 유저명 (생략 시 본인)",
+          },
+          public_only: {
+            type: "boolean",
+            description: "본문을 인증 없이 요청하고 공개 글만 반환합니다.",
+            default: false,
           },
         },
         required: ["url_slug"],
@@ -426,6 +433,35 @@ server.setRequestHandler(ListToolsRequestSchema, async () => ({
           limit: {
             type: "number",
             description: "분석할 포스트 수 (기본값: 20, 최대: 40)",
+          },
+        },
+      },
+    },
+    {
+      name: "velog_performance_report",
+      annotations: {
+        title: "내 블로그 성과 분석과 개선 후보 조회",
+        ...READ_ONLY,
+      },
+      description:
+        "한국 시간 어제까지의 조회수를 직전 같은 길이의 기간과 비교합니다. 각 기간 인기 경로 상위 50개를 비교하고 최근 상위 10개 중 오랫동안 수정하지 않은 본인 공개 글을 최대 3개 추천합니다. 본문은 포함하지 않습니다.",
+      inputSchema: {
+        type: "object",
+        additionalProperties: false,
+        properties: {
+          days: {
+            type: "integer",
+            minimum: 1,
+            maximum: 90,
+            default: 30,
+            description: "비교할 각 기간의 일수 (오늘 제외)",
+          },
+          min_age_days: {
+            type: "integer",
+            minimum: 1,
+            default: 180,
+            description:
+              "발행일과 최종 수정일 중 늦은 날부터 오늘까지 최소 경과일",
           },
         },
       },
@@ -803,7 +839,11 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
 
       case "velog_get_post": {
         const params = z
-          .object({ url_slug: z.string(), username: z.string().optional() })
+          .object({
+            url_slug: z.string(),
+            username: z.string().optional(),
+            public_only: z.boolean().optional(),
+          })
           .parse(args);
         const post = await getPost(params);
         return { content: [{ type: "text", text: JSON.stringify(post) }] };
@@ -912,6 +952,16 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
           })
           .parse(args ?? {});
         const result = await getTrendReport(params);
+        return { content: [{ type: "text", text: JSON.stringify(result) }] };
+      }
+
+      case "velog_performance_report": {
+        const parsed = performanceInput.safeParse(args ?? {});
+        if (!parsed.success)
+          throw new Error(
+            "통계 입력값을 확인하세요. days는 1~90, min_age_days는 1 이상의 정수입니다.",
+          );
+        const result = await performanceReport(parsed.data);
         return { content: [{ type: "text", text: JSON.stringify(result) }] };
       }
 

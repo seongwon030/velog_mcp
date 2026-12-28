@@ -260,3 +260,34 @@ export async function getStats({
     notes,
   };
 }
+
+// 두 기간의 비교에는 일별 추이와 유입·기기 요청이 필요 없다.
+export async function getReportRankings(days: number) {
+  const today = todayKst();
+  const dayBefore = (n: number) => isoDay(Date.parse(today) - n * DAY_MS);
+  const { token, owner } = await readOwner();
+  const base = `/api/stats/${encodeURIComponent(owner.username)}/pages`;
+  async function period(endDaysAgo: number) {
+    const start_date = dayBefore(endDaysAgo + days - 1);
+    const end_date = dayBefore(endDaysAgo);
+    const query = new URLSearchParams({
+      startDate: start_date,
+      endDate: end_date,
+      includeBackfill: "true",
+      offset: "0",
+    });
+    const data = await read(token, `${base}?${query}`, rankingSchema);
+    const rows = data.pages
+      .slice(0, 50)
+      .sort((a, b) => b.pageViews - a.pageViews);
+    return {
+      start_date,
+      end_date,
+      total_views: data.totalPageViews,
+      truncated: data.totalRows > rows.length,
+      rows,
+    };
+  }
+  const [current, previous] = await Promise.all([period(1), period(days + 1)]);
+  return { today, owner, current, previous };
+}

@@ -29,6 +29,7 @@ src/index.ts  ← 툴 라우터
     ├── tools/trending.ts     cache.velcdn.com REST API
     ├── tools/trend-report.ts 트렌딩 분석 리포트
     ├── tools/stats.ts        Velog Analytics API
+    ├── tools/performance-report.ts  기간별 조회수 비교와 공개 글 검증
     ├── tools/notifications.ts REST 미읽음 목록 집계
     ├── tools/reading-list.ts readingList query
     ├── tools/rss.ts          RSS 피드 파싱
@@ -191,6 +192,7 @@ MCP Apps 지원 클라이언트에서는 결과가 `ui://velog/draft-preview` �
 | -------- | ------ | ---- | ---------------------------- |
 | url_slug | string | ✅   | 포스트 URL slug              |
 | username | string |      | 작성자 유저명 (생략 시 본인) |
+| public_only | boolean |   | 본문 요청에서 쿠키를 제외하고 공개 글만 반환 (기본 false) |
 
 반환: `{ post_id, title, body, tags, is_private, thumbnail, url_slug, released_at }`
 
@@ -328,6 +330,18 @@ MCP Apps 지원 클라이언트에서는 결과가 `ui://velog/draft-preview` �
 전체와 게시글 모두 `start_date`, `end_date`, `interval`, `timezone`, `total_views`, `trend`, `referrers`, `devices`, `notes`를 반환한다. `trend[].date`는 KST 기준 YYYYMMDD 또는 YYYYMMDDHH다. 유입과 기기는 선택한 기간의 합계다. 검증된 과거 조회수를 포함하도록 `includeBackfill=true`를 보낸다.
 
 글별 결과는 `post`를, 블로그 결과는 `popular_posts`, `total_rows`, `next_offset`을 추가한다. 인기 글 비중은 순위 API의 전체 조회수 기준으로 소수 첫째 자리까지 반올림한다. 현재 목록과 연결되지 않는 주소도 그대로 반환하고 제목과 ID만 `null`로 둔다. 집계가 실패하면 `post.views`로 대체하지 않는다.
+
+---
+
+### `velog_performance_report`
+
+`getReportRankings`는 KST 기준 오늘을 제외한 최근 `days`일과 직전 같은 길이의 기간에 대해 `/pages` 첫 페이지를 각각 요청한다. 두 기간에 같은 계정과 기준일을 사용한다. `current`와 `previous`에는 시작일, 종료일, API의 전체 조회수(`total_views`), 순위 잘림 여부(`truncated`)가 들어간다. 한 기간이라도 조회에 실패하면 비교를 중단한다.
+
+`posts`는 두 기간의 상위 50개 경로를 합쳐 현재 계정의 글 ID와 대조한 결과다. 쿠키 없이 v3 GraphQL로 10개씩 조회해 소유자, 글 ID, 공개 여부, 임시저장 여부를 확인한다. 검증할 수 없는 글은 제외하고 `notes`에 한계를 남긴다. 전체 조회수는 그대로 유지한다. 한쪽 목록에 없는 경로의 조회수는 해당 기간 순위가 잘렸으면 `null`, 전체 목록이면 0이다. 전체와 글별로 `change_views`, `change_percent`를 계산한다. 조회수가 미확인이면 둘 다 `null`이고, 이전 조회수가 0이면 증감률만 `null`이다.
+
+공개 여부를 확인하는 쿼리만 `allowPartialData`를 켠다. GraphQL 오류에 해당 글을 식별할 경로가 있으면 그 글만 제외한다. 요청 자체가 실패하면 해당 요청에 묶인 글을 모두 제외하고 나머지 요청을 계속한다.
+
+`review_candidates`는 최근 상위 10개 경로 중 발행일과 최종 수정일에서 더 늦은 한국 날짜를 기준으로 `min_age_days` 이상 지난 글을 최대 3개 담는다. 보고서는 본문을 요청하지 않는다. `blog_review` 프롬프트는 후보의 `url_slug`와 `public_only: true`로 `velog_get_post`를 호출하고 ID와 공개 상태를 다시 확인한 뒤 본문 근거를 제시하도록 지시한다.
 
 ---
 

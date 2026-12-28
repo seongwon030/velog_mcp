@@ -13,6 +13,7 @@ export { importFromGitHub } from "./github-import/index.js";
 export { likePost, unlikePost } from "./like.js";
 export { listPosts } from "./list.js";
 export { getNotifications } from "./notifications.js";
+export { performanceInput, performanceReport } from "./performance-report.js";
 export { publishPost } from "./publish.js";
 export { getReadingList } from "./reading-list.js";
 export { getRss } from "./rss.js";
