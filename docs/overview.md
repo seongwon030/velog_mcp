@@ -17,6 +17,7 @@ Claude (MCP 클라이언트)
     ↕ MCP (stdio transport)
 src/index.ts  ← 툴 라우터
     ├── tools/draft.ts        세션 메모리에 초안 저장
+    ├── tools/check-draft.ts  초안 형식 점검과 검토용 발췌
     ├── tools/publish.ts      writePost mutation
     ├── tools/update.ts       editPost mutation
     ├── tools/delete.ts       DELETE /api/posts/v3/{id}
@@ -110,6 +111,24 @@ MCP Apps 확장(`io.modelcontextprotocol/ui`, 스펙 2026-01-26)을 저수준 `S
 반환: `{ draft_id, title, tags, is_private, series_id, body_preview }`
 
 MCP Apps 지원 클라이언트에서는 결과가 `ui://velog/draft-preview` 카드로 렌더링된다.
+
+---
+
+### `velog_check_draft`
+
+현재 세션의 `draft_id` 하나를 받아 `getDraft`로 원본을 읽는다. 만료와 발행 여부는 기존 초안 저장소에서 판정한다. 읽기 전용이며 Velog 요청, 초안 변경, 만료 시간 연장이 없다.
+
+`mdast-util-from-markdown`으로 본문을 CommonMark 구문 트리로 파싱한다. 인라인 코드와 코드 블록 내용은 검사에서 제외한다. 제목은 H1로 보고 소제목 단계가 건너뛰는지 확인한다. 여닫는 코드 블록 기호는 파서가 인식한 쌍을 기준으로 확인한다. HTML이나 Velog 전용 문법의 렌더링은 검사하지 않는다.
+
+| 응답 | 내용 |
+| --- | --- |
+| `fixes` | 빈 제목·본문, 빈 링크 목적지, 닫히지 않은 코드 블록 |
+| `suggestions` | 요약과 태그 누락, 공백을 다듬고 대소문자를 무시한 태그 중복, 소제목 단계, 이미지 대체 텍스트 |
+| `context` | 제목, 요약, 태그 최대 10개, 소제목 최대 12개, 도입부 최대 200자와 생략 표시 |
+
+도입부는 첫 블록 또는 첫 소제목 바로 다음 블록이 일반 문단일 때만 사용한다. 한 문단짜리 초안은 최대 절반만 가져온다. HTML 코드 영역이 감지되면 도입부와 소제목 발췌를 생략한다.
+
+각 항목에는 `code`와 수정 방법을 담은 `message`가 있다. 본문에는 1부터 시작하는 `line`을 추가한다. `pre_publish_review`는 이 결과만 근거로 검토하도록 안내한다. 제안은 발행 요청에 영향을 주지 않는다.
 
 ---
 

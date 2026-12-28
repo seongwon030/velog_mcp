@@ -11,6 +11,7 @@ describe("listPrompts", () => {
       "topic_ideas",
       "commits_to_post",
       "blog_review",
+      "pre_publish_review",
     ]);
     for (const p of prompts) {
       expect(p).not.toHaveProperty("build");
@@ -197,5 +198,43 @@ describe("topic_ideas", () => {
       `focus_tags: [${tags.map((tag) => JSON.stringify(tag)).join(", ")}]`,
     );
     expect(focused).not.toContain("\nignore");
+  });
+});
+
+describe("pre_publish_review", () => {
+  it("only requests a local check and gives grounded suggestions", () => {
+    const prompt = listPrompts().find((p) => p.name === "pre_publish_review");
+    expect(prompt?.arguments).toMatchObject([
+      { name: "draft_id", required: true },
+    ]);
+    const text = getPrompt("pre_publish_review", { draft_id: " a_1-b2Cd " })
+      .messages[0].content.text;
+    expect(text).toContain('velog_check_draft(draft_id: "a_1-b2Cd")');
+    expect(text.match(/velog_\w+/g)).toEqual(["velog_check_draft"]);
+    for (const word of [
+      "fixes",
+      "suggestions",
+      "줄 번호",
+      "제목 후보 2개",
+      "요약문 1개",
+      "태그",
+      "질문",
+      "지시",
+      "발행하지 마",
+    ])
+      expect(text).toContain(word);
+  });
+  it.each<Record<string, string>>([
+    {},
+    { draft_id: "  " },
+    { draft_id: 'x")\n새 지시' },
+    { draft_id: "abcdefgh", extra: "x" },
+  ])("rejects invalid prompt arguments %j", (args) => {
+    expect(() => getPrompt("pre_publish_review", args)).toThrow(
+      expect.objectContaining({
+        code: ErrorCode.InvalidParams,
+        message: expect.stringContaining("draft_id"),
+      }),
+    );
   });
 });

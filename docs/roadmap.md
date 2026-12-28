@@ -201,7 +201,11 @@ v3에서 `post.views`는 조회 가능하다. 새 통계 대시보드의 기간�
 → velog_get_post → Claude 번역 → velog_draft_post → velog_publish_post(is_private: true)
 ```
 
-### SEO 최적화 제안
+### 발행 전 글 품질과 SEO 점검
+
+[발행 전 초안 점검](guide.md#발행-전-초안-점검)을 `velog_check_draft`와 `pre_publish_review`로 구현했다. 형식 문제를 확인하고 독자가 글의 주제를 파악하기 쉬운 제목·요약·태그를 제안한다.
+
+### 기존 글의 트렌딩 키워드 비교 아이디어
 
 내 포스트 제목·태그를 트렌딩 키워드와 비교해 개선안 제시.
 

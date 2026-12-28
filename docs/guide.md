@@ -13,6 +13,7 @@
 | "요즘 조회수가 늘어난 글을 보고 다음에 쓸 React 글을 추천해줘" | `topic_ideas`로 [다음 글감](#다음-글감-찾기)을 찾습니다. |
 | "오늘 작업한 커밋들로 벨로그 글 써줘" | `velog_git_to_post`로 최근 커밋과 diff를 읽고, 그 내용으로 초안을 만듭니다. |
 | "React 상태 관리로 글 초안 써줘" | `velog_draft_post`로 초안을 만듭니다. `write_post` 프롬프트를 쓰면 먼저 `velog_search_posts`로 비슷한 글을 찾아봅니다. 지원 클라이언트에서는 [미리보기 카드](#초안-미리보기-카드-mcp-apps)가 뜨고, 카드에서 바로 발행할 수 있습니다. |
+| "방금 쓴 초안에 빠진 게 있는지 보고 제목과 요약도 추천해 줘" | `pre_publish_review`로 [발행 전 초안 점검](#발행-전-초안-점검)을 진행합니다. |
 | "최근 글 3개를 '삽질 기록' 시리즈로 묶어줘" | `velog_list_posts`로 글을 찾고 `velog_create_series`로 시리즈를 만든 뒤 `velog_append_to_series`로 글을 넣습니다. |
 | "내 최근 글에 달린 댓글 보여주고 답글 달아줘" | `velog_get_comments`로 댓글과 대댓글을 읽고, `velog_write_comment`로 대댓글을 씁니다. |
 | "깃허브 블로그 `_posts` 글들을 벨로그 초안으로 옮겨줘" | `velog_import_from_github`가 저장소의 마크다운을 읽어 초안으로 만듭니다. `dry_run: true`로 먼저 미리보기를 확인하세요. |
@@ -134,6 +135,7 @@ args = ["-y", "velog-mcp-claude"]
 | 프롬프트 | 인자 | 설명 |
 | --- | --- | --- |
 | `write_post` | `topic`(필수), `tags`, `tone` | 비슷한 글을 찾아본 뒤 초안 작성 |
+| `pre_publish_review` | `draft_id`(필수) | 초안의 형식 점검과 제목·요약·태그 개선 제안 |
 | `trend_brief` | `timeframe` | 트렌딩 포스트를 주제별로 묶어 브리핑 |
 | `topic_ideas` | `focus_tags` | 내 글 성과와 주간 트렌딩을 바탕으로 글감 최대 3개 제안 |
 | `blog_review` | `days`, `min_age_days` | 두 기간의 조회수 비교와 오래된 인기 글의 본문 검토 |
@@ -142,6 +144,16 @@ args = ["-y", "velog-mcp-claude"]
 `tone`에는 "해요체", "합쇼체", "반말 회고체"처럼 원하는 말투를 적습니다. 생략하면 말투를 따로 지정하지 않습니다.
 
 초안을 만드는 프롬프트는 사용자가 공개/비공개를 고르기 전까지 발행하지 않도록 지시합니다.
+
+### 발행 전 초안 점검
+
+초안을 만든 대화에서 “이 초안 발행 전에 점검해 줘”라고 요청하세요. 형식만 확인하려면 `velog_check_draft`에 초안 작성 결과의 `draft_id`를 전달합니다. Claude Code에서는 `/mcp__velog__pre_publish_review`에 같은 ID를 입력하면 개선안까지 받을 수 있습니다.
+
+- **먼저 고칠 항목**에는 빈 제목·본문, 목적지가 빈 링크, 닫히지 않은 코드 블록이 표시됩니다. 본문 문제에는 원본 마크다운의 줄 번호가 붙습니다.
+- **개선 제안**에서는 요약·태그 누락, 중복 태그, 소제목 단계 건너뜀, 이미지 대체 텍스트 누락을 확인합니다.
+- **프롬프트**는 제목 후보 2개, 요약문 1개와 관련 태그를 제안합니다. 근거가 부족하면 확인할 내용을 질문합니다.
+
+점검은 현재 세션의 미발행 초안만 대상으로 합니다. Velog 로그인 없이 실행할 수 있고 초안을 바꾸거나 발행하지 않습니다. 발행 버튼은 점검 여부와 관계없이 사용할 수 있습니다. 링크 접속 여부와 검색 순위는 확인하지 않습니다.
 
 ### 다음 글감 찾기
 
@@ -158,11 +170,12 @@ Claude Code에서 `/mcp__velog__topic_ideas`를 실행하세요. 관심 분야�
 모든 툴에는 MCP annotations(`readOnlyHint`, `destructiveHint` 등)가 붙어 있습니다. 클라이언트는 이를 보고 조회 툴은 바로 실행하고, 삭제·수정 툴에는 경고를 띄울 수 있습니다.
 
 <details>
-<summary><strong>포스트</strong> (9개)</summary>
+<summary><strong>포스트</strong> (10개)</summary>
 
 | 툴 | 설명 |
 | --- | --- |
 | `velog_draft_post` | 포스트 초안 생성 |
+| `velog_check_draft` | 세션 초안의 메타데이터와 마크다운 형식을 로컬에서 점검 |
 | `velog_publish_post` | 초안을 Velog에 발행 |
 | `velog_list_posts` | 포스트 목록 조회. `public_only: true`로 공개 글만 조회 가능 |
 | `velog_get_post` | 특정 포스트 전체 내용 조회 (조회수 포함). `public_only: true`로 공개 글만 조회 가능 |

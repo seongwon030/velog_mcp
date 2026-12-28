@@ -1,3 +1,4 @@
+export { checkDraft, checkDraftInput } from "./check-draft.js";
 export {
   deleteComment,
   getComments,

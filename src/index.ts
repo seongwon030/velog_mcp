@@ -15,6 +15,8 @@ import { getPrompt, listPrompts } from "./prompts.js";
 import { DRAFT_PREVIEW_URI, listResources, readResource } from "./resources.js";
 import {
   appendToSeries,
+  checkDraft,
+  checkDraftInput,
   createDraft,
   createSeries,
   deleteComment,
@@ -136,6 +138,28 @@ server.setRequestHandler(ListToolsRequestSchema, async () => ({
       _meta: {
         ui: { resourceUri: DRAFT_PREVIEW_URI },
         "ui/resourceUri": DRAFT_PREVIEW_URI,
+      },
+    },
+    {
+      name: "velog_check_draft",
+      annotations: {
+        title: "발행 전 초안 점검",
+        readOnlyHint: true,
+        openWorldHint: false,
+      },
+      description:
+        "현재 세션 초안의 제목·본문·요약·태그와 마크다운 형식을 로컬에서 점검합니다. 줄 번호와 개선 방법, 소제목과 도입부 일부를 반환하며 수정하거나 발행하지 않습니다.",
+      inputSchema: {
+        type: "object",
+        additionalProperties: false,
+        properties: {
+          draft_id: {
+            type: "string",
+            pattern: "^[A-Za-z0-9_-]{8}$",
+            description: "현재 세션에서 만든 미발행 초안 ID",
+          },
+        },
+        required: ["draft_id"],
       },
     },
     {
@@ -797,6 +821,14 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
             },
           ],
         };
+      }
+
+      case "velog_check_draft": {
+        const parsed = checkDraftInput.safeParse(args);
+        if (!parsed.success)
+          throw new Error("점검할 초안의 draft_id만 입력하세요.");
+        const result = checkDraft(parsed.data);
+        return { content: [{ type: "text", text: JSON.stringify(result) }] };
       }
 
       case "velog_get_draft": {
