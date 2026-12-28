@@ -1,0 +1,199 @@
+:root {
+  color-scheme: light dark;
+  --paper: #fff;
+  --ink: #182422;
+  --muted: #596b67;
+  --grid: #dde6e3;
+  --accent: #079970;
+  --strong: #007857;
+  --wash: #eef9f5;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --paper: #1d2121;
+    --ink: #eff6f4;
+    --muted: #aabbb7;
+    --grid: #3d4846;
+    --accent: #37d5a5;
+    --strong: #62e0b9;
+    --wash: #223c34;
+  }
+}
+* {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+  padding: 8px;
+  font:
+    14px / 1.5 -apple-system,
+    BlinkMacSystemFont,
+    "Apple SD Gothic Neo",
+    "Noto Sans KR",
+    sans-serif;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink);
+}
+article {
+  background: var(--paper);
+  border: 1px solid var(--grid);
+  border-radius: 16px;
+  padding: clamp(14px, 4vw, 24px);
+}
+header,
+.summary,
+footer,
+.axis {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+header {
+  justify-content: flex-start;
+  gap: 8px;
+}
+header svg {
+  color: var(--accent);
+  flex: none;
+}
+h1 {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  margin: 0;
+  font-size: 16px;
+}
+#period,
+#notes,
+#status,
+.axis,
+.tick {
+  font-size: 12px;
+  color: var(--muted);
+}
+#period {
+  margin-top: 4px;
+}
+.summary {
+  margin: 10px 0 24px;
+  flex-wrap: wrap;
+  gap: 6px;
+  overflow-wrap: anywhere;
+}
+#total {
+  font-size: 32px;
+  font-weight: 700;
+  letter-spacing: -1px;
+}
+#peak {
+  font-weight: 600;
+  font-size: 12px;
+  padding: 4px 9px;
+  border-radius: 6px;
+  background: var(--wash);
+  color: var(--strong);
+}
+.plot {
+  position: relative;
+  margin: 0 6px 46px var(--gutter, 42px);
+  height: clamp(116px, 26vw, 168px);
+  color: var(--accent);
+}
+.plot svg,
+input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+}
+.plot svg {
+  overflow: visible;
+}
+.tick {
+  position: absolute;
+  right: calc(100% + 10px);
+  transform: translateY(-50%);
+}
+.top {
+  top: 0;
+}
+.middle {
+  top: 50%;
+}
+.bottom {
+  top: 100%;
+}
+.axis {
+  position: absolute;
+  top: calc(100% + 10px);
+  width: 100%;
+  white-space: nowrap;
+}
+#cursor {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  border-left: 1px dashed currentColor;
+}
+#cursor::after {
+  content: "";
+  position: absolute;
+  top: var(--y);
+  left: -0.5px;
+  transform: translate(-50%, -50%);
+  width: 9px;
+  height: 9px;
+  background: currentColor;
+  border: 2px solid var(--paper);
+  border-radius: 50%;
+  box-shadow: 0 0 0 4px var(--wash);
+}
+input {
+  opacity: 0;
+  cursor: crosshair;
+  touch-action: pan-y;
+}
+.plot:focus-within {
+  outline: 2px solid var(--strong);
+  outline-offset: 6px;
+}
+footer {
+  border-top: 1px solid var(--grid);
+  padding-top: 12px;
+  gap: 8px;
+  font-weight: 600;
+  text-align: center;
+}
+button {
+  border: 1px solid var(--grid);
+  background: var(--paper);
+  border-radius: 9px;
+  width: 36px;
+  height: 34px;
+  flex-shrink: 0;
+  color: var(--ink);
+  font: 22px / 1 sans-serif;
+  cursor: pointer;
+}
+button:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+button:enabled:hover {
+  background: var(--wash);
+  color: var(--strong);
+}
+#notes {
+  margin: 12px 0 0;
+  word-break: keep-all;
+}
+#notes:empty,
+#mid:empty {
+  display: none;
+}
+@media (max-width: 440px) {
+  #mid {
+    display: none;
+  }
+}

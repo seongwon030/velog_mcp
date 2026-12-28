@@ -32,8 +32,8 @@
 
 ### Task 2: 통계 카드와 연결
 
-- [ ] `ui/__tests__/stats-chart.test.ts`에서 `expect(card.hidden).toBe(true)`로 오류 전환을, 선택 시점과 SVG 좌표로 키보드·터치·단일 지점·장기간을 검사한다. `src/__tests__/resources.test.ts`에서 두 리소스와 CSP를 구분한다.
-- [ ] `npm test -- stats-chart resources`에서 새 검사 실패를 확인한다.
-- [ ] `ui/stats-chart.{html,css,ts}`에서 도구 결과로 SVG를 렌더링한다. `scripts/build-ui.mjs`, `src/resources.ts`, `src/index.ts`에 `ui://velog/stats-chart`를 연결한다.
-- [ ] README와 가이드·구현 상세·로드맵에 표시 조건을 반영한다.
-- [ ] `npm run build`, `npm run lint`, `npm test` 성공과 stdio 결과, 빌드된 카드의 밝은 화면·어두운 화면·좁은 화면을 확인한 뒤 커밋한다.
+- [x] `ui/__tests__/stats-chart.test.ts`에서 `expect(card.hidden).toBe(true)`로 오류 전환을, 선택 시점과 SVG 좌표로 키보드·터치·단일 지점·장기간을 검사한다. `src/__tests__/resources.test.ts`에서 두 리소스와 CSP를 구분한다.
+- [x] `npm test -- stats-chart resources`에서 새 검사 실패를 확인한다.
+- [x] `ui/stats-chart.{html,css,ts}`에서 도구 결과로 SVG를 렌더링한다. `scripts/build-ui.mjs`, `src/resources.ts`, `src/index.ts`에 `ui://velog/stats-chart`를 연결한다.
+- [x] README와 가이드·구현 상세·로드맵에 표시 조건을 반영한다.
+- [x] `npm run build`, `npm run lint`, `npm test` 성공과 stdio 결과, 빌드된 카드의 밝은 화면·어두운 화면·좁은 화면을 확인한 뒤 커밋한다.

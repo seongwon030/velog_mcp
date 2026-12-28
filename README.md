@@ -7,7 +7,7 @@
 
 **Claude와 Codex에서 Velog 글을 작성하고 발행할 수 있는 MCP 서버입니다.**
 
-[Git 커밋으로 초안](./docs/guide.md#git-커밋--블로그-초안)을 만들고 [발행 전 점검](./docs/guide.md#발행-전-초안-점검)을 받아 보세요. 발행 후에는 [조회수와 유입 경로](./docs/guide.md#내-통계)를 살펴보고 [다음 글감](./docs/guide.md#다음-글감-찾기)을 찾을 수 있습니다.
+[Git 커밋으로 초안](./docs/guide.md#git-커밋--블로그-초안)을 만들고 [발행 전 점검](./docs/guide.md#발행-전-초안-점검)을 받아 보세요. 발행 후에는 [조회수 그래프](./docs/guide.md#조회수-그래프)와 유입 경로를 살펴보고 [다음 글감](./docs/guide.md#다음-글감-찾기)을 찾을 수 있습니다.
 
 <p align="center">
   <picture>

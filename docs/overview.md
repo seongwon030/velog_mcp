@@ -1,7 +1,5 @@
 # velog-mcp-claude 프로젝트 문서
 
-> 로컬 전용 문서 — git에 올라가지 않음
-
 ## 프로젝트 개요
 
 Claude가 Velog에 직접 포스트를 작성·발행·수정·삭제할 수 있는 MCP(Model Context Protocol) 서버.
@@ -41,13 +39,15 @@ src/index.ts  ← 툴 라우터
 src/auth.ts   ← GraphQL 및 REST 요청 래퍼 + 토큰 관리
 src/prompts.ts ← MCP 프롬프트 정의 (prompts/list, prompts/get)
 src/resources.ts ← MCP Apps UI 리소스 (resources/list, resources/read)
-ui/            ← 초안 미리보기 카드 브라우저 코드 (tsc 대상 아님, esbuild로 번들)
+src/stats-chart.ts ← 조회수 텍스트 그래프, 날짜 표기와 최고점 계산
+ui/            ← MCP Apps 브라우저 코드 (esbuild로 번들)
+    ├── stats-chart.ts/.html/.css  조회수 그래프
     ├── draft-preview.ts   App 브리지, 렌더링, 발행 버튼
     ├── markdown.ts        marked 설정과 HTML·URL 정화 (vitest로 테스트)
     ├── sanitize.ts        DOMPurify 허용 목록 2차 정화 (vitest + jsdom으로 테스트)
     ├── draft-preview.html/.css  인라인 템플릿
     └── tsconfig.json      DOM lib 타입 검사 전용 (noEmit)
-scripts/build-ui.mjs ← ui/를 dist/ui/draft-preview.html 한 파일로 묶음
+scripts/build-ui.mjs ← 카드별로 dist/ui/에 독립 HTML 생성
 ```
 
 ### MCP Apps 초안 미리보기 카드
@@ -70,6 +70,12 @@ MCP Apps 확장(`io.modelcontextprotocol/ui`, 스펙 2026-01-26)을 저수준 `S
 - **빌드:** `npm run build` = `tsc` → `npm run build:ui`(`tsc -p ui`로 타입 검사 → `scripts/build-ui.mjs`). esbuild가 `ui/draft-preview.ts`를 IIFE 하나로 묶고, CSS와 함께 `dist/ui/draft-preview.html`에 인라인한다. 외부 URL은 없다. `@modelcontextprotocol/ext-apps`(1.x), `marked`, `dompurify`는 브라우저 번들 전용이고 ext-apps·marked는 engines가 Node 20 이상이라 devDependencies로만 두고 빌드 때 번들에 넣는다. 그래서 런타임 의존성과 `engines: ">=18"`은 바뀌지 않는다. 인라인 `<script>` 안의 `</script`·`<!--`는 `\x3C`로 바꾸고, 결과를 `vm.Script`로 컴파일해 구문이 깨지지 않았는지 확인한다.
 - **서버의 HTML 로딩:** `resources/read` 요청 때마다 `dist/index.js` 기준 `./ui/draft-preview.html`을 읽는다. 파일이 없으면 "npm run build로 UI를 빌드하세요" 에러를 던진다. `package.json`의 `files: ["dist"]`로 함께 배포된다.
 - **개발 모드:** `npm run dev`(`tsc --watch`)는 UI를 다시 빌드하지 않는다. `ui/`를 고쳤으면 `npm run build:ui`를 따로 실행한다.
+
+### MCP Apps 조회수 그래프
+
+`velog_get_stats`는 초안 카드와 같은 두 메타데이터 키로 `ui://velog/stats-chart`를 연결한다. `resources/list`와 `resources/read` 모두 이 카드의 `connectDomains`와 `resourceDomains`를 빈 배열로 지정한다. 브라우저는 `dist/ui/stats-chart.html`에 포함된 코드만 사용한다.
+
+`ontoolresult`로 받은 첫 번째 텍스트의 JSON을 검증하고 전체 `trend`를 SVG로 그린다. 제목과 안내 문구는 텍스트로 표시한다. 시점 선택은 카드 안에서 처리하며, 통계를 다시 요청하거나 저장하지 않는다. 오류 응답이 오면 기존 카드를 숨긴다.
 
 ### 툴 annotations
 
@@ -352,7 +358,9 @@ MCP Apps 지원 클라이언트에서는 결과가 `ui://velog/draft-preview` �
 | 유입 경로와 기기별 합계 | `/referrers`(최대 500개), `/devices` |
 | 블로그 인기 글 | `/pages`에 offset 적용 |
 
-전체와 게시글 모두 `start_date`, `end_date`, `interval`, `timezone`, `total_views`, `trend`, `referrers`, `devices`, `notes`를 반환한다. `trend[].date`는 KST 기준 YYYYMMDD 또는 YYYYMMDDHH다. 유입과 기기는 선택한 기간의 합계다. 검증된 과거 조회수를 포함하도록 `includeBackfill=true`를 보낸다.
+전체와 게시글 모두 `trend_text`, `start_date`, `end_date`, `interval`, `timezone`, `total_views`, `trend`, `referrers`, `devices`, `notes`를 반환한다. `trend[].date`는 KST 기준 YYYYMMDD 또는 YYYYMMDDHH다. 유입과 기기는 선택한 기간의 합계다. 검증된 과거 조회수를 포함하도록 `includeBackfill=true`를 보낸다.
+
+텍스트 환경을 위한 `trend_text`는 원본 추이가 32개를 넘을 때만 시간순으로 32구간으로 나누고 구간마다 최댓값을 사용한다. 양수는 전체 최고점 대비 8단계 높이로 올림하고 0은 가운데점으로 표시한다. 총조회수는 API의 기간 합계다. 최고점과 날짜 표기는 카드와 같은 함수를 쓴다.
 
 글별 결과는 `post`를, 블로그 결과는 `popular_posts`, `total_rows`, `next_offset`을 추가한다. 인기 글 비중은 순위 API의 전체 조회수 기준으로 소수 첫째 자리까지 반올림한다. 현재 목록과 연결되지 않는 주소도 그대로 반환하고 제목과 ID만 `null`로 둔다. 집계가 실패하면 `post.views`로 대체하지 않는다.
 

@@ -12,7 +12,12 @@ import {
 } from "@modelcontextprotocol/sdk/types.js";
 import { z } from "zod";
 import { getPrompt, listPrompts } from "./prompts.js";
-import { DRAFT_PREVIEW_URI, listResources, readResource } from "./resources.js";
+import {
+  DRAFT_PREVIEW_URI,
+  listResources,
+  readResource,
+  STATS_CHART_URI,
+} from "./resources.js";
 import {
   appendToSeries,
   checkDraft,
@@ -516,9 +521,13 @@ server.setRequestHandler(ListToolsRequestSchema, async () => ({
     },
     {
       name: "velog_get_stats",
+      _meta: {
+        ui: { resourceUri: STATS_CHART_URI },
+        "ui/resourceUri": STATS_CHART_URI,
+      },
       annotations: { title: "내 블로그·글 통계 조회", ...READ_ONLY },
       description:
-        "본인 블로그 또는 post_id로 지정한 내 글의 조회수 추이, 유입 경로, 기기별 합계를 조회합니다. 전체 조회에는 인기 글도 포함됩니다. 한국 시간 오늘 포함 7일이 기본입니다. days와 날짜 쌍은 함께 사용할 수 없습니다.",
+        "본인 블로그 또는 post_id로 지정한 내 글의 조회수 추이, 유입 경로, 기기별 합계를 조회합니다. 전체 조회에는 인기 글도 포함됩니다. 한국 시간 오늘 포함 7일이 기본입니다. days와 날짜 쌍은 함께 사용할 수 없습니다. 텍스트 답변에는 trend_text 한 줄을 그대로 포함하세요.",
       inputSchema: {
         type: "object",
         additionalProperties: false,
