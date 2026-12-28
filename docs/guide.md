@@ -82,7 +82,7 @@ npm run build
 
 nvm 등으로 Node를 설치했다면 Claude Desktop이 `node`를 찾지 못할 수 있습니다. 이때는 터미널에서 `which node`로 확인한 절대 경로를 `command`에 적으세요.
 
-토큰은 [README 시작하기](../README.md#시작하기) 1단계에서 저장한 `~/.velog-mcp.json`을 그대로 씁니다.
+로컬 빌드도 [인증](#인증) 과정에서 저장한 `~/.velog-mcp.json`을 그대로 사용합니다.
 
 ## 클라이언트별 설정
 
@@ -338,6 +338,13 @@ Jekyll, Hugo 등 front matter가 있는 마크다운을 지원합니다. `dry_ru
 - 비공개 저장소: `repo`를 체크하세요.
 
 ## 인증
+
+공개 글 검색과 조회에는 토큰이 필요 없습니다. 내 통계 조회, 글 관리, 발행에는 Velog 계정을 연결하세요.
+
+1. Velog에 로그인한 뒤 Chrome 개발자 도구에서 **Application → Cookies → `https://velog.io`**를 엽니다.
+2. 터미널에서 `npx -p velog-mcp-claude velog-mcp-setup`을 실행합니다.
+3. 터미널 안내에 따라 `access_token`과 `refresh_token` 값을 차례로 입력합니다. 토큰은 채팅에 붙여 넣지 마세요.
+4. 인증이 끝나면 Claude Desktop이나 Codex CLI에 자동으로 등록할 수 있습니다. 이미 등록했다면 해당 질문에 `n`을 입력하세요.
 
 | 토큰 | 유효 기간 | 만료되면 |
 | --- | --- | --- |

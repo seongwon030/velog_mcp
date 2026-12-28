@@ -1,245 +1,35 @@
-# velog-mcp 기능 아이디어 로드맵
+# Velog MCP 로드맵
 
-> v2 시절의 기획 기록입니다. 현재 지원하는 기능과 제한은 [사용 가이드](guide.md)에서 확인하세요.
+[사용 가이드](./guide.md)에서 현재 지원하는 기능과 사용법을 확인할 수 있습니다. 새 아이디어는 [기능 제안](./guide.md#기능-제안)으로 남겨 주세요.
 
----
+## 다음 작업
 
-## 우선순위 높음
+### 대화에서 조회수 추이 보기
 
-### 시리즈(Series) 관리
+지금은 [내 통계](./guide.md#내-통계)에서 블로그 전체나 글 한 편의 조회수를 일별·시간별로 조회할 수 있습니다. 다음 목표는 조회수가 언제 늘고 줄었는지 대화 안에서 그래프로 확인하는 것입니다. 기존 `velog_get_stats` 결과를 활용하고, 그래프를 표시할 수 없는 클라이언트에서도 수치를 읽을 수 있게 합니다.
 
-현재 `writePost` / `editPost`에서 `series_id`를 항상 `null`로 고정 중. Velog에서 시리즈는 콘텐츠 구조화의 핵심 기능임에도 완전 미지원 상태.
+## 검토 중인 아이디어
 
-**구현 예정 툴**
+아직 구현 범위와 출시 일정은 정해지지 않았습니다.
 
-| 툴                    | 설명                        |
-| --------------------- | --------------------------- |
-| `velog_list_series`   | 내 시리즈 목록 조회         |
-| `velog_create_series` | 새 시리즈 생성              |
-| `velog_add_to_series` | 포스트를 특정 시리즈에 추가 |
-| `velog_delete_series` | 시리즈 삭제                 |
+- **계정 연결 간소화** — [현재 설정](./guide.md#인증)에서 브라우저 쿠키를 직접 복사하는 단계를 줄일 방법을 검토합니다.
+- **기존 글 다듬기** — 내 글의 제목·태그와 트렌딩 글의 키워드를 비교해 독자가 내용을 더 쉽게 파악할 수 있는 표현을 제안합니다.
+- **기존 글로 새 초안 만들기** — 원본을 유지하면서 개정판이나 번역본을 별도 초안으로 작성합니다. 연재 글은 시리즈와 편별 순서를 먼저 검토하고, 공개 발행은 글마다 직접 승인합니다.
 
-**예상 GraphQL mutation**
+### Velog v3에서 추가 확인이 필요한 기능
 
-```graphql
-mutation CreateSeries($name: String!, $url_slug: String!) {
-  createSeries(name: $name, url_slug: $url_slug) {
-    id
-    name
-  }
-}
-mutation AppendToSeries($series_id: ID!, $post_id: ID!) {
-  appendToSeries(series_id: $series_id, post_id: $post_id) {
-    id
-  }
-}
-```
+| 기능 | 현재 지원 범위와 확인할 점 |
+| --- | --- |
+| 시리즈 편집 | 이름을 바꿀 때 기존 주소와 글 순서를 유지합니다. 순서 변경, 기존 주소 변경, 설명 저장은 지원 여부를 확인해야 합니다. |
+| 공개 프로필 조회 | 작성자 이름으로 공개 글과 댓글을 읽을 수 있습니다. 프로필에서 공개적으로 조회할 수 있는 항목은 확인이 필요합니다. |
+| 팔로우와 피드 | 팔로우·취소, 팔로잉 목록과 피드 조회는 현재 제공하지 않습니다. v3의 지원 여부와 인증 조건을 확인해야 합니다. |
 
----
+## 이미 사용할 수 있는 기능
 
-### 다른 유저 포스트 조회
-
-현재 `velog_get_post`는 인증된 유저(본인) 포스트만 가능. `username` 파라미터를 옵션으로 추가하면 타 유저 포스트도 읽을 수 있음.
-
-**변경 방향**: `velog_get_post`에 `username?: string` 파라미터 추가. 없으면 현재처럼 본인 것으로 동작.
-
-**활용 시나리오**: "이 포스트 읽고 요약해줘" 링크만 주면 Claude가 직접 읽기 가능.
-
-**범위 확대 검토**: `velog_list_posts`, `velog_get_comments`도 동일하게 `username` 파라미터 지원 가능한지 확인 필요. 타 유저의 포스트 목록이나 댓글 조회가 가능하면 분석·리서치 시나리오에서 유용함.
-
----
-
-### 태그별 포스트 조회
-
-`posts` 쿼리에 `tag` 파라미터가 이미 존재함(검증 완료). 새 툴 추가 없이 `velog_list_posts`에 `tag` 파라미터만 추가하면 됨.
-
-```graphql
-query Posts($tag: String, $limit: Int) {
-  posts(tag: $tag, limit: $limit) {
-    id
-    title
-    url_slug
-  }
-}
-```
-
-**활용 시나리오**: "React 태그 포스트 다 가져와줘", "내 TypeScript 글 목록 보여줘"
-
----
-
-### 포스트 목록 페이지네이션
-
-현재 `velog_list_posts`는 `limit`만 지원해 50개 이상 가져올 방법이 없음. Velog `posts` 쿼리는 `cursor` 기반 페이지네이션을 지원함.
-
-**변경 방향**: `velog_list_posts`에 `cursor?: string` 파라미터 추가. 응답에 마지막 포스트의 `id`를 `next_cursor`로 반환하면 Claude가 연속 호출로 전체 목록 순회 가능.
-
-```graphql
-query Posts($cursor: ID, $limit: Int) {
-  posts(cursor: $cursor, limit: $limit) {
-    id
-    title
-    url_slug
-  }
-}
-```
-
-**활용 시나리오**: "내 포스트 전체 통계 내줘", "작년에 쓴 글 다 가져와줘"
-
----
-
-## 우선순위 중간
-
-### 댓글 수정
-
-현재 `velog_write_comment` / `velog_delete_comment`만 존재. 수정 기능이 빠져있음.
-
-**확인 필요 mutation**: `editComment(id: ID!, text: String!)`
-
-**구현 예정 툴**: `velog_update_comment`
-
----
-
-### 임시저장 포스트 목록
-
-Velog에는 임시저장(temp) 탭이 있음. `is_temp: true`로 발행된 포스트들을 별도로 조회할 수 있는 API가 있을 가능성 높음.
-
-**확인 필요 쿼리**: `posts(temp: true)` 또는 별도 `tempPosts` 쿼리
-
-**구현 예정 툴**: `velog_list_temp_posts`
-
-**활용 시나리오**: "임시저장된 글 목록 보여줘" → 이어서 작성하거나 삭제 정리
-
----
-
-### 내 태그 목록 조회
-
-내가 사용한 태그들과 각 태그별 포스트 수를 조회. 태그 관리에 유용.
-
-**확인 필요 쿼리**: `userTags(username: String!)` — v2 GraphQL에 존재 가능
-
-**구현 예정 툴**: `velog_list_tags`
-
-**활용 시나리오**: "내가 자주 쓰는 태그 뭐야?", "태그별 포스트 수 정리해줘"
-
----
-
-### 유저 프로필 조회
-
-v3 GraphQL(`v3.velog.io/graphql`)에 `currentUser` 쿼리 확인됨. 팔로워 수, 이메일 알림 설정 등 v2보다 상세한 정보 반환.
-
-**추가 확인 필요**: 타 유저 프로필 조회 가능 여부 (`user(username: String!)` 쿼리 존재 여부)
-
----
-
-### 팔로우 관리
-
-**확인 필요 mutation**: `followUser(user_id: ID!)` / `unfollowUser(user_id: ID!)`
-
-**활용 시나리오**: 검색으로 찾은 유저 팔로우, 팔로잉 목록 관리
-
----
-
-### 포스트 통계 조회
-
-v3에서 `post.views`는 조회 가능하다. 새 통계 대시보드의 기간별 집계와 동일한지는 확인되지 않았다.
-
-[내 통계](guide.md#내-통계)는 `velog_get_stats`로 조회한다. [두 기간 비교와 오래된 인기 글 개선 추천](guide.md#성과-비교와-글-개선)은 `velog_performance_report`와 `blog_review`로 구현했다.
-
----
-
-## Claude MCP 특성을 살린 자동화 아이디어
-
-이 항목들은 별도 툴 없이 기존 툴 조합으로 구현 가능한 Claude 활용 시나리오.
-
-### 트렌딩 브리핑
-
-```
-"오늘 벨로그 트렌딩 요약해줘"
-→ velog_get_trending(timeframe=day) → Claude가 주제 분류 + 요약
-```
-
-> **참고**: `velog_get_trending`(원시 목록 반환)과 `velog_trend_report`(Claude가 분석·요약까지 수행)는 별도 툴로 분리되어 있음. 브리핑 시나리오는 `trend_report` 단독으로 충분.
-
-### 월간 블로그 회고
-
-[월간 블로그 회고](guide.md#월간-블로그-회고)는 `velog_monthly_report`와 `monthly_review`로 구현했다. 달력 월별 합계와 일평균을 비교하고 다음 달에 시도할 일을 제안한다.
-
-### 내 글 성과를 활용한 후속 주제 추천
-
-```
-"요즘 조회수가 늘어난 글을 바탕으로 후속 글 주제를 추천해 줘"
-→ topic_ideas → velog_performance_report + velog_trend_report + velog_list_posts
-```
-
-[다음 글감 찾기](guide.md#다음-글감-찾기)에 구현했다. 글감 선택 후에만 초안을 작성한다.
-
-### 시리즈 기반 포스트 자동 발행
-
-```
-"React 시리즈 3편 작성해서 발행해줘"
-→ velog_draft_post → velog_publish_post → velog_add_to_series
-```
-
-### 키워드 트렌드 파악 후 포스트 작성
-
-```
-"요즘 트렌딩 키워드로 포스트 써줘"
-→ velog_get_trending → 키워드 추출 → velog_draft_post → velog_publish_post
-```
-
-### 포스트 복제 / 재발행
-
-별도 툴 없이 기존 툴 조합으로 구현 가능.
-
-```
-"이 포스트 복사해서 수정용 초안 만들어줘"
-→ velog_get_post(url_slug) → 내용 가져오기 → velog_draft_post(수정된 내용)
-```
-
-### 다국어 버전 발행
-
-한국어 포스트를 영어로 번역해서 별도 발행.
-
-```
-"이 글 영어로 번역해서 비공개로 올려줘"
-→ velog_get_post → Claude 번역 → velog_draft_post → velog_publish_post(is_private: true)
-```
-
-### 발행 전 글 품질과 SEO 점검
-
-[발행 전 초안 점검](guide.md#발행-전-초안-점검)을 `velog_check_draft`와 `pre_publish_review`로 구현했다. 형식 문제를 확인하고 독자가 글의 주제를 파악하기 쉬운 제목·요약·태그를 제안한다.
-
-### 기존 글의 트렌딩 키워드 비교 아이디어
-
-내 포스트 제목·태그를 트렌딩 키워드와 비교해 개선안 제시.
-
-```
-"내 글 SEO 분석해줘"
-→ velog_list_posts → velog_get_trending → Claude가 제목/태그 최적화 제안
-```
-
----
-
-## API 탐색 메모
-
-| 엔드포인트 | 용도
-
-           | 상태       |
-
-| ------------------------------------- | -------------------- | ---------- |
-| `v2.velog.io/graphql` | 기존 CRUD | 종료됨 |
-| `v3.velog.io/graphql` | 주요 GraphQL 요청 | 사용 중 |
-| `cache.velcdn.com/api/trending-posts` | 트렌딩 (인증 불필요) | 사용 중 |
-| `v3.velog.io/api/files/v3/upload` | 이미지 업로드 | 사용 중 |
-| `v2.velog.io/graphql` introspection | 스키마 전체 조회 | 종료된 API |
-
----
-
-## 알려진 불가 기능
-
-| 기능                   | 사유                                                |
-| ---------------------- | --------------------------------------------------- |
-| 팔로잉 피드            | `followingPosts` 쿼리 없음                          |
-| v2 trendingPosts       | 쿼리는 존재하나 항상 빈 배열 반환 (deprecated 추정) |
-| 이메일/비밀번호 로그인 | `emailLogin` mutation 없음                          |
-| 시리즈 순서 변경       | API 미확인                                          |
+| 작업 | 지원 범위 |
+| --- | --- |
+| [글과 댓글 찾기](./guide.md#velog-v3-사용-시-주의할-점) | `username`으로 다른 작성자의 공개 글과 댓글 조회, `velog_list_posts`의 `tag`로 필터링하고 `cursor`로 다음 페이지 조회 |
+| [블로그 관리](./guide.md#툴-목록) | 시리즈 조회·생성·이름 수정·삭제, 시리즈에 글 추가, 댓글 수정, 임시저장 글과 태그별 글 수 조회 |
+| [글감 찾기](./guide.md#다음-글감-찾기) | 트렌딩 브리핑, 내 글의 조회수 변화와 주간 트렌딩을 바탕으로 후속 주제 추천 |
+| [초안 작성과 점검](./guide.md#발행-전-초안-점검) | Git 커밋으로 초안 작성, 마크다운 점검, 제목·요약·태그 개선 제안, [초안 미리보기](./guide.md#초안-미리보기-카드-mcp-apps) |
+| [통계와 회고](./guide.md#내-통계) | 조회수·유입·기기·인기 글 조회, [두 기간 비교와 오래된 글 개선](./guide.md#성과-비교와-글-개선), [월간 회고](./guide.md#월간-블로그-회고) |
