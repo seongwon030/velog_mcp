@@ -164,8 +164,10 @@ v3에서 `post.views`는 조회 가능하다. 새 통계 대시보드의 기간�
 
 ```
 "요즘 조회수가 늘어난 글을 바탕으로 후속 글 주제를 추천해 줘"
-→ velog_performance_report → 조회수가 늘어난 글 확인 → topic_ideas와 연계 검토
+→ topic_ideas → velog_performance_report + velog_trend_report + velog_list_posts
 ```
+
+[다음 글감 찾기](guide.md#다음-글감-찾기)에 구현했다. 글감 선택 후에만 초안을 작성한다.
 
 ### 시리즈 기반 포스트 자동 발행
 

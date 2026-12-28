@@ -119,6 +119,36 @@ it("reads public posts without credentials and preserves cursor and tag", async 
   expect(body().query).toContain("posts(input: $input)");
   expect(request.mock.calls[0][1]?.headers).not.toHaveProperty("Cookie");
 });
+it("only lists verified public posts for topic ideas, without sending cookies", async () => {
+  const input = { public_only: true, limit: 5 };
+  viewer();
+  const visible = { ...post, id: "visible", is_private: false };
+  gql({
+    posts: [
+      post,
+      { ...visible, id: "temporary", is_temp: true },
+      { ...visible, id: "unknown", is_temp: null },
+      visible,
+      { ...post, id: "private" },
+    ],
+  });
+  const result = await tools.listPosts(input);
+  expect(result.posts.map((p) => p.post_id)).toEqual(["visible"]);
+  expect(result.next_cursor).toBe("visible");
+  expect(body(1).variables.input.username).toBe("me");
+  expect(body(1).query).toContain("is_temp");
+  expect(request.mock.calls[1][1]?.headers).not.toHaveProperty("Cookie");
+  gql({ posts: [post] });
+  await expect(
+    tools.listPosts({
+      ...input,
+      username: "me",
+      limit: 1,
+      cursor: "visible",
+    }),
+  ).rejects.toThrow(/다음 페이지/);
+  expect(body(2).variables.input.cursor).toBe("visible");
+});
 it("looks up post by slug", async () => {
   gql({ post });
   expect(

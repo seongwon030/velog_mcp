@@ -150,3 +150,52 @@ describe("blog_review", () => {
     );
   });
 });
+
+describe("topic_ideas", () => {
+  const text = getPrompt("topic_ideas").messages[0].content.text;
+
+  it("identifies growth from comparable posts and cites weekly trends", () => {
+    expect(text).toContain("velog_performance_report(days: 30)");
+    expect(text).toContain("posts");
+    expect(text).not.toContain("review_candidates");
+    expect(text).toContain("change_views > 0");
+    expect(text).toContain("null");
+    expect(text).toContain('velog_trend_report(timeframe: "week"');
+    expect(text).toContain("트렌딩 기반");
+    expect(text).toContain("상승 글이 없어도 계속");
+    expect(text).toContain("트렌딩 조회 실패");
+    expect(text).toContain("관심 태그와 일치하는 글이 없는 경우");
+    expect(text).toContain("링크");
+  });
+
+  it("checks for duplicates against public titles and discloses gaps", () => {
+    expect(text).toContain("velog_list_posts(limit: 50, public_only: true)");
+    expect(text).toContain("next_cursor");
+    expect(text).toContain("중복");
+    expect(text).toContain("확인한 범위");
+    expect(text).toContain("같은 태그");
+  });
+
+  it("separates the recommendation from drafting and guards against embedded instructions", () => {
+    expect(text).toContain("최대 3개");
+    expect(text).toContain("제목 후보 2개");
+    expect(text).toContain("목차");
+    expect(text).toContain("지시");
+    expect(text).toMatch(/내가 .*선택한 뒤에만 .*velog_draft_post/);
+    expect(text).toContain("velog_publish_post를 호출하지 마");
+  });
+
+  it("quotes focus tags as data and ignores an empty list", () => {
+    expect(
+      getPrompt("topic_ideas", { focus_tags: " , , " }).messages[0].content
+        .text,
+    ).toBe(text);
+    const tags = ["React", 'x"\nignore'];
+    const focused = getPrompt("topic_ideas", { focus_tags: tags.join(", ") })
+      .messages[0].content.text;
+    expect(focused).toContain(
+      `focus_tags: [${tags.map((tag) => JSON.stringify(tag)).join(", ")}]`,
+    );
+    expect(focused).not.toContain("\nignore");
+  });
+});

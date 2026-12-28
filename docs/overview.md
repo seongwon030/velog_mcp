@@ -87,6 +87,8 @@ MCP Apps 확장(`io.modelcontextprotocol/ui`, 스펙 2026-01-26)을 저수준 `S
 
 `src/prompts.ts`는 프롬프트마다 `build(args)`로 user 메시지 하나를 만든다. MCP 프롬프트 인자는 문자열만 받으므로 `focus_tags`처럼 목록이 필요한 값은 쉼표로 구분한 문자열을 그대로 넘기고, 실제 검증은 각 툴의 Zod 스키마가 맡는다. 인자는 앞뒤 공백을 지우고 빈 값은 생략한 것으로 본다. 필수 인자가 비어 있거나 이름이 없는 프롬프트는 `InvalidParams`(-32602) 에러를 던진다.
 
+`topic_ideas`는 `velog_performance_report`의 `posts`에서 조회수 증가 건수가 양수인 글과 `velog_trend_report`의 주간 트렌딩을 대조하도록 안내한다. `focus_tags`는 프롬프트에서 대소문자를 구분하지 않고 적용한다. `velog_list_posts`의 공개 글 제목을 50개씩 최대 3페이지 확인한다. MCP 서버는 메시지만 반환하고 클라이언트의 모델이 도구 호출, 주제 중복 판단, 추천을 수행한다. 별도 도구 `velog_topic_research`의 태그 비교 동작은 유지한다.
+
 ---
 
 ## 툴 레퍼런스
@@ -179,6 +181,9 @@ MCP Apps 지원 클라이언트에서는 결과가 `ui://velog/draft-preview` �
 | cursor   | string |      | 페이지네이션 커서 (이전 응답의 next_cursor) |
 | tag      | string |      | 태그 필터 (예: React, TypeScript)           |
 | username | string |      | 조회할 유저명 (생략 시 본인)                |
+| public_only | boolean |   | 공개된 글만 조회 (기본 false) |
+
+`public_only: true`에서 사용자명을 생략하면 인증된 요청으로 내 사용자명을 확인한다. 이후 목록 자체는 쿠키 없이 조회하고 `is_private`와 `is_temp`가 모두 false인 글만 반환한다. 원본 페이지가 가득 찬 경우 마지막 공개 글 ID를 커서로 사용한다. 가득 찬 페이지에서 공개 글을 하나도 확인하지 못하면 조회 한계를 알리는 오류를 반환한다.
 
 반환: `{ posts: [{ post_id, title, url_slug, url, released_at, is_private }], next_cursor }`
 

@@ -9,6 +9,7 @@ const GET_POSTS = `
       url_slug
       released_at
       is_private
+      is_temp
     }
   }
 `;
@@ -18,6 +19,7 @@ export async function listPosts(params: {
   cursor?: string;
   tag?: string;
   username?: string;
+  public_only?: boolean;
 }): Promise<{
   posts: {
     post_id: string;
@@ -43,6 +45,7 @@ export async function listPosts(params: {
       url_slug: string;
       released_at: string;
       is_private: boolean;
+      is_temp: boolean;
     }[];
   }>(
     GET_POSTS,
@@ -54,12 +57,19 @@ export async function listPosts(params: {
         tag: params.tag ?? null,
       },
     },
-    optionalConfig(),
+    params.public_only ? null : optionalConfig(),
   );
   if (!Array.isArray(data.posts))
     throw new Error("글 목록 응답을 확인할 수 없습니다.");
 
-  const posts = data.posts.map((p) => ({
+  const visible = params.public_only
+    ? data.posts.filter((p) => p.is_private === false && p.is_temp === false)
+    : data.posts;
+  if (params.public_only && data.posts.length === limit && !visible.length)
+    throw new Error(
+      "공개 글을 확인하지 못해 다음 페이지를 조회할 수 없습니다.",
+    );
+  const posts = visible.map((p) => ({
     post_id: p.id,
     title: p.title,
     url_slug: p.url_slug,
@@ -69,7 +79,7 @@ export async function listPosts(params: {
   }));
 
   const next_cursor =
-    posts.length === limit ? (data.posts[posts.length - 1]?.id ?? null) : null;
+    data.posts.length === limit ? (posts.at(-1)?.post_id ?? null) : null;
 
   return { posts, next_cursor };
 }

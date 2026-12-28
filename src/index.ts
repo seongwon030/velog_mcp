@@ -204,6 +204,11 @@ server.setRequestHandler(ListToolsRequestSchema, async () => ({
             type: "string",
             description: "조회할 유저명 (생략 시 본인 포스트)",
           },
+          public_only: {
+            type: "boolean",
+            description: "목록을 인증 없이 요청하고 공개 글만 반환합니다.",
+            default: false,
+          },
         },
       },
     },
@@ -831,6 +836,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
             cursor: z.string().optional(),
             tag: z.string().optional(),
             username: z.string().optional(),
+            public_only: z.boolean().optional(),
           })
           .parse(args ?? {});
         const result = await listPosts(params);
