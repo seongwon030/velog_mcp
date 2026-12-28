@@ -26,6 +26,7 @@ import {
   getPost,
   getReadingList,
   getRss,
+  getStats,
   getTrending,
   getTrendReport,
   gitToPost,
@@ -37,6 +38,7 @@ import {
   listTempPosts,
   publishPost,
   searchPosts,
+  statsInput,
   topicResearch,
   unlikePost,
   updateComment,
@@ -424,6 +426,50 @@ server.setRequestHandler(ListToolsRequestSchema, async () => ({
           limit: {
             type: "number",
             description: "분석할 포스트 수 (기본값: 20, 최대: 40)",
+          },
+        },
+      },
+    },
+    {
+      name: "velog_get_stats",
+      annotations: { title: "내 블로그·글 통계 조회", ...READ_ONLY },
+      description:
+        "본인 블로그 또는 post_id로 지정한 내 글의 조회수 추이, 유입 경로, 기기별 합계를 조회합니다. 전체 조회에는 인기 글도 포함됩니다. 한국 시간 오늘 포함 7일이 기본입니다. days와 날짜 쌍은 함께 사용할 수 없습니다.",
+      inputSchema: {
+        type: "object",
+        additionalProperties: false,
+        properties: {
+          post_id: {
+            type: "string",
+            format: "uuid",
+            description: "본인 게시글 UUID. 생략하면 블로그 전체를 조회합니다.",
+          },
+          days: {
+            type: "integer",
+            minimum: 1,
+            maximum: 731,
+            description: "오늘 포함 최근 일수. 시간별 최대 30일입니다.",
+          },
+          start_date: {
+            type: "string",
+            format: "date",
+            description: "시작일 YYYY-MM-DD. end_date와 함께 입력합니다.",
+          },
+          end_date: {
+            type: "string",
+            format: "date",
+            description: "마지막 날 YYYY-MM-DD. 오늘까지 지정할 수 있습니다.",
+          },
+          interval: {
+            type: "string",
+            enum: ["day", "hour"],
+            description: "일별(day, 기본) 또는 시간별(hour)",
+          },
+          offset: {
+            type: "integer",
+            minimum: 0,
+            description:
+              "블로그 인기 글에서 건너뛸 개수. 다음 페이지에는 next_offset을 사용하세요.",
           },
         },
       },
@@ -866,6 +912,20 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
           })
           .parse(args ?? {});
         const result = await getTrendReport(params);
+        return { content: [{ type: "text", text: JSON.stringify(result) }] };
+      }
+
+      case "velog_get_stats": {
+        const parsed = statsInput.safeParse(args ?? {});
+        if (!parsed.success) {
+          const issue = parsed.error.issues[0];
+          throw new Error(
+            issue.code === "custom"
+              ? issue.message
+              : "통계 입력값을 확인하세요. 날짜는 YYYY-MM-DD, 글 ID는 UUID, 기간은 1~731일입니다.",
+          );
+        }
+        const result = await getStats(parsed.data);
         return { content: [{ type: "text", text: JSON.stringify(result) }] };
       }
 

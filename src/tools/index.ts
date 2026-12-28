@@ -24,6 +24,7 @@ export {
   listSeries,
   updateSeries,
 } from "./series.js";
+export { getStats, statsInput } from "./stats.js";
 export { listTags } from "./tags.js";
 export { listTempPosts } from "./temp-posts.js";
 export { topicResearch } from "./topic-research.js";

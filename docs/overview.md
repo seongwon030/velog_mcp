@@ -28,6 +28,7 @@ src/index.ts  ← 툴 라우터
     ├── tools/search.ts       searchPosts query
     ├── tools/trending.ts     cache.velcdn.com REST API
     ├── tools/trend-report.ts 트렌딩 분석 리포트
+    ├── tools/stats.ts        Velog Analytics API
     ├── tools/notifications.ts REST 미읽음 목록 집계
     ├── tools/reading-list.ts readingList query
     ├── tools/rss.ts          RSS 피드 파싱
@@ -311,6 +312,22 @@ MCP Apps 지원 클라이언트에서는 결과가 `ui://velog/draft-preview` �
 | limit     | number |      | 분석할 수 (기본: 20, 최대: 40)         |
 
 반환: 각 포스트의 tags, short_description, likes, comments_count 포함한 상세 목록
+
+---
+
+### `velog_get_stats`
+
+[Analytics API v0.5.0](https://analytics.velog.io/docs)의 본인 전용 GET을 사용한다. 로그인한 계정의 `/v1/me/posts`로 사용자명, 글 UUID, 제목, 경로를 확인한다. 임시저장 글은 제외된다. `post_id`가 목록에 없으면 집계를 요청하지 않는다.
+
+| 조회 범위 | /api/stats/{username} 기준 경로 |
+| --- | --- |
+| 전체 추이 또는 한 편의 추이 | 기본 경로 또는 `/page` |
+| 유입 경로와 기기별 합계 | `/referrers`(최대 500개), `/devices` |
+| 블로그 인기 글 | `/pages`에 offset 적용 |
+
+전체와 게시글 모두 `start_date`, `end_date`, `interval`, `timezone`, `total_views`, `trend`, `referrers`, `devices`, `notes`를 반환한다. `trend[].date`는 KST 기준 YYYYMMDD 또는 YYYYMMDDHH다. 유입과 기기는 선택한 기간의 합계다. 검증된 과거 조회수를 포함하도록 `includeBackfill=true`를 보낸다.
+
+글별 결과는 `post`를, 블로그 결과는 `popular_posts`, `total_rows`, `next_offset`을 추가한다. 인기 글 비중은 순위 API의 전체 조회수 기준으로 소수 첫째 자리까지 반올림한다. 현재 목록과 연결되지 않는 주소도 그대로 반환하고 제목과 ID만 `null`로 둔다. 집계가 실패하면 `post.views`로 대체하지 않는다.
 
 ---
 
