@@ -160,6 +160,10 @@ v3에서 `post.views`는 조회 가능하다. 새 통계 대시보드의 기간�
 
 > **참고**: `velog_get_trending`(원시 목록 반환)과 `velog_trend_report`(Claude가 분석·요약까지 수행)는 별도 툴로 분리되어 있음. 브리핑 시나리오는 `trend_report` 단독으로 충분.
 
+### 월간 블로그 회고
+
+[월간 블로그 회고](guide.md#월간-블로그-회고)는 `velog_monthly_report`와 `monthly_review`로 구현했다. 달력 월별 합계와 일평균을 비교하고 다음 달에 시도할 일을 제안한다.
+
 ### 내 글 성과를 활용한 후속 주제 추천
 
 ```

@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { graphql } from "../auth.js";
-import { getReportRankings } from "./stats.js";
+import { BREAKDOWN_START, getReportRankings } from "./stats.js";
 
 export const performanceInput = z
   .object({
@@ -20,7 +20,7 @@ const metadata = z.object({
   updated_at: z.string().nullable(),
 });
 
-async function publicPosts(ids: string[], username: string) {
+export async function publicPosts(ids: string[], username: string) {
   const verified = new Map<string, z.infer<typeof metadata>>();
   let failures = 0;
   for (let start = 0; start < ids.length; start += 10) {
@@ -106,7 +106,7 @@ export async function performanceReport({
   const notes = [
     "글별 수치는 경로 기준입니다. 주소를 변경하면 이전 주소의 조회수는 합산되지 않습니다.",
   ];
-  if (previous.start_date < "2026-12-21")
+  if (previous.start_date < BREAKDOWN_START)
     notes.push(
       "2026-12-21 이전 기간은 과거 조회수 복원 상황에 따라 수치가 달라질 수 있습니다.",
     );

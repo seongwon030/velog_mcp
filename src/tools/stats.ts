@@ -5,7 +5,8 @@ import { ERR_TOKEN_EXPIRED, ERR_VELOG_NETWORK } from "../constants/errors.js";
 const DAY_MS = 86400000;
 const isoDay = (ms: number) => new Date(ms).toISOString().slice(0, 10);
 const nowKst = () => Date.now() + 9 * 3600000;
-const todayKst = () => isoDay(nowKst());
+export const todayKst = () => isoDay(nowKst());
+export const BREAKDOWN_START = "2026-12-21";
 
 export const statsInput = z
   .object({
@@ -234,7 +235,7 @@ export async function getStats({
   const points = "daily" in stats ? stats.daily : stats.hourly;
   const notes: string[] = [];
   if (end_date === todayKst()) notes.push("오늘은 현재 시각까지의 집계입니다.");
-  if (start_date < "2026-12-21")
+  if (start_date < BREAKDOWN_START)
     notes.push(
       "2026-12-21 이전 조회수는 과거 데이터 복원분을 포함하며 유입 경로와 기기는 알 수 없습니다.",
     );
@@ -261,33 +262,108 @@ export async function getStats({
   };
 }
 
+interface Period {
+  start_date: string;
+  end_date: string;
+}
+
+async function readRanking(token: string, base: string, period: Period) {
+  const query = new URLSearchParams({
+    startDate: period.start_date,
+    endDate: period.end_date,
+    includeBackfill: "true",
+    offset: "0",
+  });
+  const data = await read(token, `${base}/pages?${query}`, rankingSchema);
+  const rows = data.pages
+    .sort((a, b) => b.pageViews - a.pageViews)
+    .slice(0, 50);
+  return {
+    ...period,
+    total_views: data.totalPageViews,
+    truncated: data.totalRows > rows.length,
+    rows,
+  };
+}
+
 // 두 기간의 비교에는 일별 추이와 유입·기기 요청이 필요 없다.
 export async function getReportRankings(days: number) {
   const today = todayKst();
   const dayBefore = (n: number) => isoDay(Date.parse(today) - n * DAY_MS);
   const { token, owner } = await readOwner();
-  const base = `/api/stats/${encodeURIComponent(owner.username)}/pages`;
-  async function period(endDaysAgo: number) {
-    const start_date = dayBefore(endDaysAgo + days - 1);
-    const end_date = dayBefore(endDaysAgo);
-    const query = new URLSearchParams({
-      startDate: start_date,
-      endDate: end_date,
-      includeBackfill: "true",
-      offset: "0",
+  const base = `/api/stats/${encodeURIComponent(owner.username)}`;
+  const period = (endDaysAgo: number) =>
+    readRanking(token, base, {
+      start_date: dayBefore(endDaysAgo + days - 1),
+      end_date: dayBefore(endDaysAgo),
     });
-    const data = await read(token, `${base}?${query}`, rankingSchema);
-    const rows = data.pages
-      .slice(0, 50)
-      .sort((a, b) => b.pageViews - a.pageViews);
-    return {
-      start_date,
-      end_date,
-      total_views: data.totalPageViews,
-      truncated: data.totalRows > rows.length,
-      rows,
-    };
-  }
   const [current, previous] = await Promise.all([period(1), period(days + 1)]);
   return { today, owner, current, previous };
+}
+
+export async function getMonthlyStats(current: Period, previous: Period) {
+  const { token, owner } = await readOwner();
+  const base = `/api/stats/${encodeURIComponent(owner.username)}`;
+  const query = ({ start_date, end_date }: Period) =>
+    new URLSearchParams({
+      startDate: start_date,
+      endDate: end_date,
+      interval: "day",
+      includeBackfill: "true",
+    });
+  const daily = async (period: Period) => {
+    const data = await read(token, `${base}?${query(period)}`, dailySchema);
+    const trend = orderedTrend(
+      data.daily,
+      period.start_date,
+      period.end_date,
+      "day",
+      nowKst(),
+    );
+    if (trend.reduce((sum, p) => sum + p.views, 0) !== data.totalPageViews)
+      throw new Error("월간 조회수와 일별 합계가 일치하지 않습니다.");
+    return { total: data.totalPageViews, trend };
+  };
+  const breakdown =
+    current.end_date < BREAKDOWN_START
+      ? null
+      : {
+          start_date:
+            current.start_date < BREAKDOWN_START
+              ? BREAKDOWN_START
+              : current.start_date,
+          end_date: current.end_date,
+        };
+  // 일별 집계만 필수다. 부가 조회 실패는 빈 목록과 구분한다.
+  const [recent, prior, ranking, priorRanking, sources, devices] =
+    await Promise.all([
+      daily(current),
+      daily(previous),
+      readRanking(token, base, current).catch(() => null),
+      readRanking(token, base, previous).catch(() => null),
+      breakdown
+        ? read(
+            token,
+            `${base}/referrers?${query(breakdown)}`,
+            sourcesSchema,
+          ).catch(() => null)
+        : null,
+      breakdown
+        ? read(
+            token,
+            `${base}/devices?${query(breakdown)}`,
+            devicesSchema,
+          ).catch(() => null)
+        : null,
+    ]);
+  return {
+    owner,
+    recent,
+    prior,
+    ranking,
+    priorRanking,
+    breakdown,
+    sources,
+    devices,
+  };
 }

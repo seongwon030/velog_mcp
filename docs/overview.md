@@ -30,6 +30,7 @@ src/index.ts  ← 툴 라우터
     ├── tools/trending.ts     cache.velcdn.com REST API
     ├── tools/trend-report.ts 트렌딩 분석 리포트
     ├── tools/stats.ts        Velog Analytics API
+    ├── tools/monthly-report.ts  월별 합계와 일평균 비교
     ├── tools/performance-report.ts  기간별 조회수 비교와 공개 글 검증
     ├── tools/notifications.ts REST 미읽음 목록 집계
     ├── tools/reading-list.ts readingList query
@@ -366,6 +367,25 @@ MCP Apps 지원 클라이언트에서는 결과가 `ui://velog/draft-preview` �
 공개 여부를 확인하는 쿼리만 `allowPartialData`를 켠다. GraphQL 오류에 해당 글을 식별할 경로가 있으면 그 글만 제외한다. 요청 자체가 실패하면 해당 요청에 묶인 글을 모두 제외하고 나머지 요청을 계속한다.
 
 `review_candidates`는 최근 상위 10개 경로 중 발행일과 최종 수정일에서 더 늦은 한국 날짜를 기준으로 `min_age_days` 이상 지난 글을 최대 3개 담는다. 보고서는 본문을 요청하지 않는다. `blog_review` 프롬프트는 후보의 `url_slug`와 `public_only: true`로 `velog_get_post`를 호출하고 ID와 공개 상태를 다시 확인한 뒤 본문 근거를 제시하도록 지시한다.
+
+---
+
+### `velog_monthly_report`
+
+`month`는 KST 기준 종료된 달의 YYYY-MM 문자열이다. 생략하면 지난달을 사용한다. `monthly_review`는 프롬프트를 만들 때 월을 확정하고 이 조회 도구만 사용하도록 지시한다.
+
+`getMonthlyStats`가 인증된 계정을 한 번 확인한 뒤 두 달의 일별 추이와 인기 경로, 대상 월의 유입·기기를 조회한다. 날짜가 빠지거나 일별 합계가 해당 월 조회수와 다르면 비교를 중단한다. 부가 조회 실패 시 해당 항목을 `null`로 두고 `notes`에 이유를 남긴다.
+
+| 응답 | 의미 |
+| --- | --- |
+| `current`, `previous` | 각 달의 시작일·종료일·일수·총조회수·일평균 |
+| `change_views`, `change_percent` | 월 합계의 증감 건수와 증감률 |
+| `change_daily_average`, `change_daily_percent` | 반올림 전 일평균으로 계산한 증감과 증감률 |
+| `peak_day` | 조회수가 가장 많았던 첫 날짜와 조회수. 전체 0회면 `null` |
+| `popular_posts` | 대상 월 상위 50개 경로 중 v3에서 공개 여부와 소유자를 확인한 글 최대 5개. 전월 순위 조회 실패나 순위 밖 누락 시 전월 수치와 증감은 `null` |
+| `breakdown_period`, `referrers`, `devices` | 대상 월에서 2026-12-21 이후 집계할 수 있는 날짜 범위, 주요 유입 경로 최대 5개와 기기별 조회수 |
+
+일평균과 그 증감은 소수 둘째 자리까지, 증감률은 소수 첫째 자리까지 반올림한다. 전월 기준값이 0이면 해당 증감률은 `null`이다.
 
 ---
 

@@ -38,6 +38,8 @@ import {
   listSeries,
   listTags,
   listTempPosts,
+  monthlyInput,
+  monthlyReport,
   performanceInput,
   performanceReport,
   publishPost,
@@ -462,6 +464,23 @@ server.setRequestHandler(ListToolsRequestSchema, async () => ({
           limit: {
             type: "number",
             description: "분석할 포스트 수 (기본값: 20, 최대: 40)",
+          },
+        },
+      },
+    },
+    {
+      name: "velog_monthly_report",
+      annotations: { title: "내 블로그 월간 회고", ...READ_ONLY },
+      description:
+        "한국 시간 기준 종료된 달과 그 전월의 총조회수·일평균을 비교합니다. 조회수가 가장 많았던 날, 인기 공개 글과 유입 경로 각 5개, 기기별 조회수와 집계 한계를 반환합니다.",
+      inputSchema: {
+        type: "object",
+        additionalProperties: false,
+        properties: {
+          month: {
+            type: "string",
+            pattern: "^(?!0000)[0-9]{4}-(0[1-9]|1[0-2])$",
+            description: "회고할 달 (YYYY-MM, 생략 시 지난달)",
           },
         },
       },
@@ -990,6 +1009,16 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
           })
           .parse(args ?? {});
         const result = await getTrendReport(params);
+        return { content: [{ type: "text", text: JSON.stringify(result) }] };
+      }
+
+      case "velog_monthly_report": {
+        const parsed = monthlyInput.safeParse(args ?? {});
+        if (!parsed.success)
+          throw new Error(
+            "month에는 한국 시간 기준 종료된 달만 YYYY-MM 형식으로 입력하세요.",
+          );
+        const result = await monthlyReport(parsed.data);
         return { content: [{ type: "text", text: JSON.stringify(result) }] };
       }
 
