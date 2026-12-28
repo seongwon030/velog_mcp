@@ -48,10 +48,10 @@ it("selects the first peak and exposes the exact value for range input and point
   input.value = "1";
   input.dispatchEvent(new Event("input"));
   expect(input.getAttribute("aria-valuetext")).toBe("12.23 · 1회");
-  vi.spyOn(input, "getBoundingClientRect").mockReturnValue(
+  vi.spyOn(el("plot"), "getBoundingClientRect").mockReturnValue(
     new DOMRect(10, 0, 200, 100),
   );
-  input.dispatchEvent(new MouseEvent("pointermove", { clientX: 210 }));
+  el("plot").dispatchEvent(new MouseEvent("pointermove", { clientX: 210 }));
   expect(input.getAttribute("aria-valuetext")).toBe("12.24 · 6회");
   vi.restoreAllMocks();
 });
@@ -104,4 +104,34 @@ it("keeps all 731 points and recovers from malformed input", () => {
   expect(el("line").getAttribute("points")?.split(" ")).toHaveLength(731);
   expect(el("position").getAttribute("max")).toBe("730");
   expect(el("title").textContent).toContain("내 블로그");
+});
+
+it("maps an off-center tap to the same hour as hover without native thumb offsets", () => {
+  send({
+    ...sample,
+    end_date: sample.start_date,
+    interval: "hour",
+    total_views: 24,
+    trend: Array.from({ length: 24 }, (_, i) => ({
+      date: String(2026122200 + i),
+      views: 1,
+    })),
+  });
+  const input = el("position") as HTMLInputElement;
+  vi.spyOn(el("plot"), "getBoundingClientRect").mockReturnValue(
+    new DOMRect(10, 0, 230, 100),
+  );
+  el("plot").dispatchEvent(new MouseEvent("pointermove", { clientX: 40 }));
+  expect(input.value).toBe("3");
+  input.value = "23";
+  input.dispatchEvent(new Event("input"));
+  const event = new MouseEvent("pointerdown", {
+    clientX: 40,
+    cancelable: true,
+  });
+  el("plot").dispatchEvent(event);
+  expect(input.value).toBe("3");
+  expect(event.defaultPrevented).toBe(true);
+  expect(input.getAttribute("aria-valuetext")).toBe("12.22 03시 · 1회");
+  vi.restoreAllMocks();
 });

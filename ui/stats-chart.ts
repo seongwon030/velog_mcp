@@ -17,6 +17,7 @@ const statsSchema = z.object({
 });
 
 const el = (id: string) => document.getElementById(id) as HTMLElement;
+const plot = el("plot");
 const input = el("position") as HTMLInputElement;
 const prev = el("prev") as HTMLButtonElement;
 const next = el("next") as HTMLButtonElement;
@@ -73,14 +74,22 @@ function render(stats: z.infer<typeof statsSchema>) {
   input.max = String(last);
   input.disabled = last === 0;
   input.oninput = () => select(input.valueAsNumber);
-  input.onpointermove = (event) => {
-    const { left, width } = input.getBoundingClientRect();
+  function selectAt(event: PointerEvent) {
+    const { left, width } = plot.getBoundingClientRect();
     if (width > 0)
       select(
         Math.round(
           Math.min(1, Math.max(0, (event.clientX - left) / width)) * last,
         ),
       );
+  }
+  plot.onpointermove = selectAt;
+  plot.onpointerdown = (event) => {
+    if (event.button !== 0) return;
+    // 기본 슬라이더는 손잡이 너비를 제외해 그래프의 실제 좌표와 어긋난다.
+    event.preventDefault();
+    input.focus({ preventScroll: true });
+    selectAt(event);
   };
   prev.onclick = () => select(input.valueAsNumber - 1);
   next.onclick = () => select(input.valueAsNumber + 1);

@@ -98,6 +98,8 @@ h1 {
   margin: 0 6px 46px var(--gutter, 42px);
   height: clamp(116px, 26vw, 168px);
   color: var(--accent);
+  cursor: crosshair;
+  touch-action: pan-y;
 }
 .plot svg,
 input {
@@ -151,8 +153,7 @@ input {
 }
 input {
   opacity: 0;
-  cursor: crosshair;
-  touch-action: pan-y;
+  pointer-events: none;
 }
 .plot:focus-within {
   outline: 2px solid var(--strong);
