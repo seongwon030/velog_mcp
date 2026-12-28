@@ -2,8 +2,8 @@
   "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
   "name": "io.github.seongwon030/velog",
   "title": "Velog",
-  "description": "Write, publish, and manage Velog (velog.io) posts, series, comments, and trends. 30 tools.",
-  "version": "0.25.0",
+  "description": "Write and publish Velog posts, review drafts, and track analytics. 34 tools and 7 prompts.",
+  "version": "0.26.0",
   "websiteUrl": "https://www.npmjs.com/package/velog-mcp-claude",
   "repository": {
     "url": "https://github.com/seongwon030/velog_mcp",
@@ -13,7 +13,7 @@
     {
       "registryType": "npm",
       "identifier": "velog-mcp-claude",
-      "version": "0.25.0",
+      "version": "0.26.0",
       "transport": {
         "type": "stdio"
       }
