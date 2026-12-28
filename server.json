@@ -3,7 +3,7 @@
   "name": "io.github.seongwon030/velog",
   "title": "Velog",
   "description": "Write and publish Velog posts, review drafts, and track analytics. 34 tools and 7 prompts.",
-  "version": "0.26.0",
+  "version": "0.27.0",
   "websiteUrl": "https://www.npmjs.com/package/velog-mcp-claude",
   "repository": {
     "url": "https://github.com/seongwon030/velog_mcp",
@@ -13,7 +13,7 @@
     {
       "registryType": "npm",
       "identifier": "velog-mcp-claude",
-      "version": "0.26.0",
+      "version": "0.27.0",
       "transport": {
         "type": "stdio"
       }
