@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { CURRENT_USER, graphql, loadConfig } from "../auth.js";
 import { ERR_TOKEN_EXPIRED, ERR_VELOG_NETWORK } from "../constants/errors.js";
+import { trendText } from "../stats-chart.js";
 
 const DAY_MS = 86400000;
 const isoDay = (ms: number) => new Date(ms).toISOString().slice(0, 10);
@@ -234,21 +235,26 @@ export async function getStats({
   ]);
   const points = "daily" in stats ? stats.daily : stats.hourly;
   const notes: string[] = [];
-  if (end_date === todayKst()) notes.push("오늘은 현재 시각까지의 집계입니다.");
+  const ongoing = end_date === todayKst();
+  if (ongoing) notes.push("오늘은 현재 시각까지의 집계입니다.");
   if (start_date < BREAKDOWN_START)
     notes.push(
       "2026-12-21 이전 조회수는 과거 데이터 복원분을 포함하며 유입 경로와 기기는 알 수 없습니다.",
     );
-  return {
+  const summary = {
     start_date,
     end_date,
     interval,
+    total_views: stats.totalPageViews,
+    trend: orderedTrend(points, start_date, end_date, interval, requestedAt),
+  };
+  return {
+    trend_text: trendText(summary) + (ongoing ? " · 오늘 집계 중" : ""),
+    ...summary,
     timezone: "Asia/Seoul",
     ...(post
       ? { post: { post_id: post.postId, title: post.title, path: post.path } }
       : {}),
-    total_views: stats.totalPageViews,
-    trend: orderedTrend(points, start_date, end_date, interval, requestedAt),
     referrers: sources.map(({ source, pageViews }) => ({
       source,
       views: pageViews,

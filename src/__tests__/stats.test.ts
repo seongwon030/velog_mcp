@@ -78,6 +78,8 @@ it("uses seven inclusive KST days and maps ranking paths", async () => {
     ],
     next_offset: null,
   });
+  expect(result.trend_text).toContain("일별 ·▂▃▄▆▇█");
+  expect(result.trend_text).toContain("오늘 집계 중");
   expect(calls()).toHaveLength(5);
   for (const [url, options] of request.mock.calls) {
     expect(new URL(String(url)).origin).toBe("https://analytics.velog.io");
@@ -111,6 +113,8 @@ it("scopes all hourly aggregates to one post and preserves zero views", async ()
     total_views: 0,
     trend: [{ date: "2026122800", views: 0 }],
   });
+  expect(result.trend_text).toContain("시간별 ·");
+  expect(result.trend_text).not.toContain("최고");
   expect(result).not.toHaveProperty("popular_posts");
   expect(calls()).toHaveLength(4);
   for (const url of calls().slice(1)) {
