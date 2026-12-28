@@ -1,93 +1,53 @@
-import { graphql } from "../auth.js";
+import { graphql, listPages, pathId, remove, rest } from "../auth.js";
 import { getCurrentUsername } from "../utils/auth-helpers.js";
 import { toSlug } from "../utils/slug.js";
+import { assignSeries } from "./update.js";
 
-const USER_SERIES_LIST = `
-  query SeriesList($username: String!) {
-    seriesList(username: $username) {
-      id
-      name
-      description
-      url_slug
-      posts_count
-      thumbnail
-      updated_at
-    }
-  }
-`;
+interface Series {
+  id: string;
+  name: string;
+  url_slug: string;
+  description: string | null;
+  posts_count: number;
+  thumbnail: string | null;
+  updated_at: string;
+}
 
-const CREATE_SERIES = `
-  mutation CreateSeries($name: String!, $url_slug: String!, $description: String) {
-    createSeries(name: $name, url_slug: $url_slug, description: $description) {
-      id
-      name
-      url_slug
-      description
-    }
-  }
-`;
-
-const APPEND_TO_SERIES = `
-  mutation AppendToSeries($series_id: ID!, $post_id: ID!) {
-    appendToSeries(series_id: $series_id, post_id: $post_id) {
-      id
-    }
-  }
-`;
-
-const EDIT_SERIES = `
-  mutation EditSeries($id: ID!, $name: String!, $url_slug: String!) {
-    editSeries(id: $id, name: $name, url_slug: $url_slug) {
-      id
-      name
-      url_slug
-    }
-  }
-`;
-
-const DELETE_SERIES = `
-  mutation DeleteSeries($id: ID!) {
-    removeSeries(id: $id)
-  }
-`;
-
-export async function listSeries(): Promise<{
-  series: {
-    series_id: string;
-    name: string;
-    description: string | null;
-    url_slug: string;
-    posts_count: number;
-    thumbnail: string | null;
-    updated_at: string;
-    url: string;
-  }[];
-}> {
-  const username = await getCurrentUsername();
-
-  const { data } = await graphql<{
-    seriesList: {
-      id: string;
-      name: string;
-      description: string | null;
-      url_slug: string;
-      posts_count: number;
-      thumbnail: string | null;
-      updated_at: string;
-    }[];
-  }>(USER_SERIES_LIST, { username });
-
+function summary(username: string, item: Series) {
+  if (!item.id || !item.name || !item.url_slug)
+    throw new Error("시리즈 응답을 확인할 수 없습니다.");
   return {
-    series: data.seriesList.map((s) => ({
-      series_id: s.id,
-      name: s.name,
-      description: s.description,
-      url_slug: s.url_slug,
-      posts_count: s.posts_count,
-      thumbnail: s.thumbnail,
-      updated_at: s.updated_at,
-      url: `https://velog.io/@${username}/series/${s.url_slug}`,
-    })),
+    series_id: item.id,
+    name: item.name,
+    url_slug: item.url_slug,
+    url: `https://velog.io/@${username}/series/${item.url_slug}`,
+  };
+}
+
+async function mySeries(username: string) {
+  return listPages<Series>("/api/series/v3", { username });
+}
+
+async function findSeries(id: string) {
+  const username = await getCurrentUsername();
+  const series = (await mySeries(username)).find((s) => s.id === id);
+  if (!series?.url_slug) throw new Error("본인 시리즈를 찾을 수 없습니다.");
+  return { username, series };
+}
+
+export async function listSeries() {
+  const username = await getCurrentUsername();
+  const rows = await mySeries(username);
+  return {
+    series: rows
+      .filter((item) => item.name && item.url_slug)
+      .map((item) => ({
+        ...summary(username, item),
+        description: item.description ?? null,
+        posts_count: item.posts_count,
+        thumbnail: item.thumbnail ?? null,
+        updated_at: item.updated_at,
+      })),
   };
 }
 
@@ -95,57 +55,28 @@ export async function createSeries(params: {
   name: string;
   url_slug?: string;
   description?: string;
-}): Promise<{
-  series_id: string;
-  name: string;
-  url_slug: string;
-  description: string | null;
-  url: string;
-}> {
+}) {
+  if (params.description)
+    throw new Error(
+      "Velog v3에서 시리즈 설명 저장을 확인할 수 없습니다. 설명 없이 생성해주세요.",
+    );
   const username = await getCurrentUsername();
-  const url_slug = params.url_slug ?? toSlug(params.name);
-
-  const { data } = await graphql<{
-    createSeries: {
-      id: string;
-      name: string;
-      url_slug: string;
-      description: string | null;
-    } | null;
-  }>(CREATE_SERIES, {
+  const result = await rest<Series>("/api/series/v3", "POST", {
     name: params.name,
-    url_slug,
-    description: params.description ?? null,
+    url_slug: params.url_slug ?? toSlug(params.name),
   });
-
-  if (!data.createSeries) {
-    throw new Error("시리즈 생성에 실패했습니다.");
-  }
-
   return {
-    series_id: data.createSeries.id,
-    name: data.createSeries.name,
-    url_slug: data.createSeries.url_slug,
-    description: data.createSeries.description,
-    url: `https://velog.io/@${username}/series/${data.createSeries.url_slug}`,
+    ...summary(username, result),
+    description: result.description ?? null,
   };
 }
 
 export async function appendToSeries(params: {
   series_id: string;
   post_id: string;
-}): Promise<{ success: boolean; series_id: string; post_id: string }> {
-  const { data } = await graphql<{
-    appendToSeries: { id: string } | null;
-  }>(APPEND_TO_SERIES, {
-    series_id: params.series_id,
-    post_id: params.post_id,
-  });
-
-  if (!data.appendToSeries) {
-    throw new Error("시리즈에 포스트 추가에 실패했습니다.");
-  }
-
+}) {
+  const { username } = await findSeries(params.series_id);
+  await assignSeries(username, params.post_id, params.series_id);
   return {
     success: true,
     series_id: params.series_id,
@@ -153,45 +84,61 @@ export async function appendToSeries(params: {
   };
 }
 
+const SERIES_DETAIL = `query Series($input: GetSeriesInput!) {
+ series(input: $input) { id user { username } series_posts { id index } }
+}`;
+type Member = { id: string; index: number };
+
 export async function updateSeries(params: {
   series_id: string;
   name: string;
   url_slug?: string;
-}): Promise<{
-  series_id: string;
-  name: string;
-  url_slug: string;
-  url: string;
-}> {
-  const username = await getCurrentUsername();
-  const url_slug = params.url_slug ?? toSlug(params.name);
-
+}) {
+  const { username, series } = await findSeries(params.series_id);
+  if (params.url_slug !== undefined && params.url_slug !== series.url_slug)
+    throw new Error("Velog v3에서 시리즈 URL slug 변경을 지원하지 않습니다.");
   const { data } = await graphql<{
-    editSeries: { id: string; name: string; url_slug: string } | null;
-  }>(EDIT_SERIES, { id: params.series_id, name: params.name, url_slug });
-
-  if (!data.editSeries) {
-    throw new Error("시리즈 수정에 실패했습니다.");
-  }
-
-  return {
-    series_id: data.editSeries.id,
-    name: data.editSeries.name,
-    url_slug: data.editSeries.url_slug,
-    url: `https://velog.io/@${username}/series/${data.editSeries.url_slug}`,
-  };
+    series: {
+      id: string;
+      user: { username: string };
+      series_posts: Member[];
+    } | null;
+  }>(SERIES_DETAIL, { input: { username, url_slug: series.url_slug } });
+  const detail = data.series;
+  if (
+    detail?.id !== series.id ||
+    detail.user?.username !== username ||
+    !Array.isArray(detail.series_posts) ||
+    detail.series_posts.length !== series.posts_count
+  )
+    throw new Error("시리즈 구성과 소유자를 확인할 수 없습니다.");
+  // series_order에는 포스트 ID가 아니라 시리즈 멤버십 ID를 전달한다.
+  const series_order = detail.series_posts.map((member) => member?.id);
+  if (
+    series_order.some((id) => !id) ||
+    new Set(series_order).size !== series_order.length
+  )
+    throw new Error("시리즈 순서를 확인할 수 없습니다.");
+  const result = await rest<Series & { series_posts: Member[] }>(
+    `/api/series/v3/${pathId(series.id)}`,
+    "PATCH",
+    { name: params.name, series_order },
+  );
+  if (
+    result.id !== series.id ||
+    result.name !== params.name ||
+    !Array.isArray(result.series_posts) ||
+    result.series_posts.length !== series_order.length ||
+    result.series_posts.some((m, i) => m.id !== series_order[i])
+  )
+    throw new Error("시리즈 변경 결과를 확인할 수 없습니다.");
+  return summary(username, {
+    ...result,
+    url_slug: result.url_slug ?? series.url_slug,
+  });
 }
 
-export async function deleteSeries(params: {
-  series_id: string;
-}): Promise<{ success: boolean; series_id: string }> {
-  const { data } = await graphql<{
-    removeSeries: boolean;
-  }>(DELETE_SERIES, { id: params.series_id });
-
-  if (!data.removeSeries) {
-    throw new Error("시리즈 삭제에 실패했습니다.");
-  }
-
+export async function deleteSeries(params: { series_id: string }) {
+  await remove("series", params.series_id);
   return { success: true, series_id: params.series_id };
 }

@@ -1,8 +1,8 @@
 import { graphql } from "../auth.js";
 
 const SEARCH_POSTS = `
-  query SearchPosts($keyword: String!, $username: String) {
-    searchPosts(keyword: $keyword, username: $username) {
+  query SearchPosts($input: GetSearchPostsInput!) {
+    searchPosts(input: $input) {
       count
       posts {
         id
@@ -38,10 +38,20 @@ export async function searchPosts(params: {
         user: { username: string };
       }[];
     };
-  }>(SEARCH_POSTS, {
-    keyword: params.keyword,
-    username: params.username ?? null,
-  });
+  }>(
+    SEARCH_POSTS,
+    {
+      input: {
+        offset: 0,
+        limit: 20,
+        keyword: params.keyword,
+        username: params.username,
+      },
+    },
+    null,
+  );
+  if (!Array.isArray(data.searchPosts?.posts))
+    throw new Error("검색 응답을 확인할 수 없습니다.");
 
   return {
     count: data.searchPosts.count,

@@ -1,4 +1,4 @@
-const RSS_BASE = "https://v2.velog.io/rss/@";
+const RSS_BASE = "https://v3.velog.io/rss/@";
 
 function parseTag(xml: string, tag: string): string {
   const cdataMatch = xml.match(
@@ -29,7 +29,9 @@ export async function getRss(params: { username: string }): Promise<{
     published_at: string;
   }[];
 }> {
-  const res = await fetch(`${RSS_BASE}${params.username}`);
+  const res = await fetch(`${RSS_BASE}${encodeURIComponent(params.username)}`, {
+    signal: AbortSignal.timeout(10000),
+  });
   if (!res.ok) {
     throw new Error(`RSS 요청 실패: ${res.status} ${res.statusText}`);
   }

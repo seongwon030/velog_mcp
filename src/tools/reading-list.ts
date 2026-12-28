@@ -1,8 +1,8 @@
 import { graphql } from "../auth.js";
 
 const GET_READING_LIST = `
-  query GetReadingList($type: ReadingListOption, $cursor: ID) {
-    readingList(type: $type, cursor: $cursor) {
+  query GetReadingList($input: ReadingListInput!) {
+    readingList(input: $input) {
       id
       title
       url_slug
@@ -41,9 +41,11 @@ export async function getReadingList(params: {
 }> {
   const { data } = await graphql<{ readingList: ReadingListPost[] }>(
     GET_READING_LIST,
-    { type: params.type ?? "READ" },
+    { input: { type: params.type ?? "READ", limit: 20 } },
   );
-  const items = (data.readingList ?? []).map((post: ReadingListPost) => ({
+  if (!Array.isArray(data.readingList))
+    throw new Error("읽기 목록 응답을 확인할 수 없습니다.");
+  const items = data.readingList.map((post: ReadingListPost) => ({
     id: post.id,
     title: post.title,
     url: `https://velog.io/@${post.user.username}/${post.url_slug}`,

@@ -3,34 +3,12 @@ import { toSlug } from "../utils/slug.js";
 import { getDraft, markPublished } from "./draft.js";
 
 const WRITE_POST = `
-  mutation WritePost(
-    $title: String
-    $body: String
-    $tags: [String]
-    $is_markdown: Boolean
-    $is_temp: Boolean
-    $is_private: Boolean
-    $url_slug: String
-    $thumbnail: String
-    $meta: JSON
-    $series_id: ID
-    $token: String
-  ) {
-    writePost(
-      title: $title
-      body: $body
-      tags: $tags
-      is_markdown: $is_markdown
-      is_temp: $is_temp
-      is_private: $is_private
-      url_slug: $url_slug
-      thumbnail: $thumbnail
-      meta: $meta
-      series_id: $series_id
-      token: $token
-    ) {
+  mutation WritePost($input: WritePostInput!) {
+    writePost(input: $input) {
       id
       url_slug
+      is_private
+      is_temp
       user {
         username
       }
@@ -49,25 +27,35 @@ export async function publishPost(params: {
     writePost: {
       id: string;
       url_slug: string;
+      is_private: boolean;
+      is_temp: boolean;
       user: { username: string };
     } | null;
   }>(WRITE_POST, {
-    title: draft.title,
-    body: draft.body,
-    tags: draft.tags,
-    is_markdown: true,
-    is_temp: false,
-    is_private,
-    url_slug: toSlug(draft.title),
-    thumbnail: draft.thumbnail ?? null,
-    meta: { short_description: draft.short_description ?? "" },
-    series_id: draft.series_id ?? null,
-    token: null,
+    input: {
+      title: draft.title,
+      body: draft.body,
+      tags: draft.tags,
+      is_markdown: true,
+      is_temp: false,
+      is_private,
+      url_slug: toSlug(draft.title),
+      thumbnail: draft.thumbnail ?? null,
+      meta: { short_description: draft.short_description ?? "" },
+      series_id: draft.series_id ?? null,
+      token: null,
+    },
   });
 
-  if (!data.writePost) {
+  if (
+    !data.writePost?.id ||
+    data.writePost.is_private !== is_private ||
+    data.writePost.is_temp !== false ||
+    !data.writePost.url_slug ||
+    !data.writePost.user?.username
+  ) {
     throw new Error(
-      "포스트 발행에 실패했습니다. 토큰이 만료됐을 수 있습니다. npx velog-mcp-setup을 다시 실행하세요.",
+      "발행 결과를 확인할 수 없습니다. 재시도 전에 내 글 목록과 공개 범위를 확인하세요.",
     );
   }
 

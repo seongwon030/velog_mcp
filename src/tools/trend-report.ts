@@ -3,8 +3,8 @@ import { graphql } from "../auth.js";
 const TRENDING_URL = "https://cache.velcdn.com/api/trending-posts";
 
 const POST_TAGS = `
-  query PostTags($username: String!, $url_slug: String!) {
-    post(username: $username, url_slug: $url_slug) {
+  query PostTags($input: ReadPostInput!) {
+    post(input: $input) {
       tags
     }
   }
@@ -13,15 +13,16 @@ const POST_TAGS = `
 async function fetchTags(
   username: string,
   url_slug: string,
-): Promise<string[]> {
+): Promise<string[] | null> {
   try {
     const { data } = await graphql<{ post: { tags: string[] } | null }>(
       POST_TAGS,
-      { username, url_slug },
+      { input: { username, url_slug } },
+      null,
     );
-    return data.post?.tags ?? [];
+    return data.post?.tags ?? null;
   } catch {
-    return [];
+    return null;
   }
 }
 
@@ -75,6 +76,8 @@ export async function getTrendReport(params: {
     json.map((p) => fetchTags(p.user.username, p.urlSlug)),
   );
 
+  if (tagsResults.length && tagsResults.every((tags) => tags === null))
+    throw new Error("트렌딩 글의 태그를 불러오지 못했습니다.");
   return {
     timeframe,
     fetched_at: new Date().toISOString(),
@@ -83,7 +86,7 @@ export async function getTrendReport(params: {
       title: p.title,
       url: `https://velog.io/@${p.user.username}/${p.urlSlug}`,
       username: p.user.username,
-      tags: tagsResults[i],
+      tags: tagsResults[i] ?? [],
       short_description: p.shortDescription,
       likes: p.likes,
       comments: p.comments,

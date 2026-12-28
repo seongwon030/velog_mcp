@@ -2,8 +2,8 @@ import { graphql } from "../auth.js";
 import { getCurrentUsername } from "../utils/auth-helpers.js";
 
 const GET_TEMP_POSTS = `
-  query GetTempPosts($username: String!) {
-    posts(username: $username, temp_only: true) {
+  query GetTempPosts($input: GetPostsInput!) {
+    posts(input: $input) {
       id
       title
       url_slug
@@ -29,7 +29,9 @@ export async function listTempPosts(): Promise<{
       url_slug: string;
       updated_at: string;
     }[];
-  }>(GET_TEMP_POSTS, { username });
+  }>(GET_TEMP_POSTS, { input: { username, temp_only: true, limit: 20 } });
+  if (!Array.isArray(data.posts))
+    throw new Error("임시저장 응답을 확인할 수 없습니다.");
 
   return {
     posts: data.posts.map((p) => ({

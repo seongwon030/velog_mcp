@@ -2,8 +2,8 @@ import { graphql } from "../auth.js";
 import { getCurrentUsername } from "../utils/auth-helpers.js";
 
 const GET_USER_TAGS = `
-  query GetUserTags($username: String!) {
-    userTags(username: $username) {
+  query GetUserTags($input: UserTagsInput!) {
+    userTags(input: $input) {
       tags {
         id
         name
@@ -25,7 +25,7 @@ export async function listTags(): Promise<{
       tags: { id: string; name: string; posts_count: number }[];
       posts_count: number;
     } | null;
-  }>(GET_USER_TAGS, { username });
+  }>(GET_USER_TAGS, { input: { username } });
 
   if (!data.userTags) {
     return { tags: [], total_posts: 0 };

@@ -18,6 +18,8 @@ jobs:
         with:
           node-version: "20"
 
+      - run: npm ci
+
       - name: Write token config
         env:
           VELOG_ACCESS_TOKEN: ${{ secrets.VELOG_ACCESS_TOKEN }}
@@ -27,13 +29,12 @@ jobs:
           chmod 600 ~/.velog-mcp.json
 
       - name: Run health check
-        id: health
-        run: node scripts/health-check.mjs
+        run: npm run health
 
       - name: Update GitHub Secrets with refreshed tokens
         if: success()
         env:
           GH_TOKEN: ${{ secrets.GH_PAT }}
         run: |
-          gh secret set VELOG_ACCESS_TOKEN --body "${{ steps.health.outputs.access_token }}"
-          gh secret set VELOG_REFRESH_TOKEN --body "${{ steps.health.outputs.refresh_token }}"
+          jq -erj '.access_token' ~/.velog-mcp.json | gh secret set VELOG_ACCESS_TOKEN
+          jq -erj '.refresh_token' ~/.velog-mcp.json | gh secret set VELOG_REFRESH_TOKEN

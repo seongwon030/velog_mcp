@@ -1,6 +1,6 @@
 # velog-mcp 기능 아이디어 로드맵
 
-> 구현 가능성 검증 완료 기준으로 작성. API 존재 여부 미확인 항목은 별도 표기.
+> v2 시절의 기획 기록입니다. 현재 지원하는 기능과 제한은 [사용 가이드](guide.md)에서 확인하세요.
 
 ---
 
@@ -141,9 +141,9 @@ v3 GraphQL(`v3.velog.io/graphql`)에 `currentUser` 쿼리 확인됨. 팔로워 �
 
 ### 포스트 통계 조회
 
-좋아요 수는 `post` 쿼리에서 이미 가져올 수 있음. 조회수(`views`)가 `Post` 타입에 있는지 확인 필요.
+v3에서 `post.views`는 조회 가능하다. 새 통계 대시보드의 기간별 집계와 동일한지는 확인되지 않았다.
 
-**확인 필요 필드**: `post { views likes }`
+다음 단계에서 대시보드의 인증과 기간별 통계 제공 범위를 검증한다.
 
 ---
 
@@ -217,11 +217,11 @@ v3 GraphQL(`v3.velog.io/graphql`)에 `currentUser` 쿼리 확인됨. 팔로워 �
            | 상태       |
 
 | ------------------------------------- | -------------------- | ---------- |
-| `v2.velog.io/graphql` | 주요 CRUD | 사용 중 |
-| `v3.velog.io/graphql` | 더 상세한 유저 정보 | 일부 확인 |
+| `v2.velog.io/graphql` | 기존 CRUD | 종료됨 |
+| `v3.velog.io/graphql` | 주요 GraphQL 요청 | 사용 중 |
 | `cache.velcdn.com/api/trending-posts` | 트렌딩 (인증 불필요) | 사용 중 |
 | `v3.velog.io/api/files/v3/upload` | 이미지 업로드 | 사용 중 |
-| `v2.velog.io/graphql` introspection | 스키마 전체 조회 | **차단됨** |
+| `v2.velog.io/graphql` introspection | 스키마 전체 조회 | 종료된 API |
 
 ---
 

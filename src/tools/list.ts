@@ -1,9 +1,9 @@
-import { graphql } from "../auth.js";
+import { graphql, optionalConfig } from "../auth.js";
 import { getCurrentUsername } from "../utils/auth-helpers.js";
 
 const GET_POSTS = `
-  query GetPosts($username: String!, $limit: Int, $cursor: ID, $tag: String) {
-    posts(username: $username, limit: $limit, cursor: $cursor, tag: $tag) {
+  query GetPosts($input: GetPostsInput!) {
+    posts(input: $input) {
       id
       title
       url_slug
@@ -44,12 +44,20 @@ export async function listPosts(params: {
       released_at: string;
       is_private: boolean;
     }[];
-  }>(GET_POSTS, {
-    username,
-    limit,
-    cursor: params.cursor ?? null,
-    tag: params.tag ?? null,
-  });
+  }>(
+    GET_POSTS,
+    {
+      input: {
+        username,
+        limit,
+        cursor: params.cursor ?? null,
+        tag: params.tag ?? null,
+      },
+    },
+    optionalConfig(),
+  );
+  if (!Array.isArray(data.posts))
+    throw new Error("글 목록 응답을 확인할 수 없습니다.");
 
   const posts = data.posts.map((p) => ({
     post_id: p.id,

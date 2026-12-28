@@ -1,9 +1,9 @@
-import { graphql } from "../auth.js";
+import { graphql, optionalConfig } from "../auth.js";
 import { getCurrentUsername } from "../utils/auth-helpers.js";
 
 const READ_POST = `
-  query ReadPost($username: String!, $url_slug: String!) {
-    post(username: $username, url_slug: $url_slug) {
+  query ReadPost($input: ReadPostInput!) {
+    post(input: $input) {
       id
       title
       body
@@ -60,9 +60,13 @@ export async function getPost(params: {
       views: number;
       series: { id: string } | null;
     } | null;
-  }>(READ_POST, { username, url_slug: params.url_slug });
+  }>(
+    READ_POST,
+    { input: { username, url_slug: params.url_slug } },
+    optionalConfig(),
+  );
 
-  if (!data.post) {
+  if (!data.post?.id) {
     throw new Error(`포스트를 찾을 수 없습니다: ${params.url_slug}`);
   }
 

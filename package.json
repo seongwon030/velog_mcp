@@ -25,6 +25,7 @@
     "dev": "tsc --watch",
     "start": "node dist/index.js",
     "setup": "node dist/setup.js",
+    "prehealth": "tsc",
     "health": "node scripts/health-check.mjs",
     "test": "vitest run",
     "lint": "biome check .",

@@ -160,7 +160,7 @@ server.setRequestHandler(ListToolsRequestSchema, async () => ({
       name: "velog_publish_post",
       annotations: { title: "포스트 발행", ...WRITE, destructiveHint: true },
       description:
-        "초안(draft_id)을 Velog에 발행합니다. velog_draft_post 호출 후 사용하세요.",
+        "초안(draft_id)을 Velog에 발행합니다. 공개 발행 전에 사용자에게 본문과 공개 범위를 확인받으세요.",
       inputSchema: {
         type: "object",
         properties: {
@@ -223,7 +223,8 @@ server.setRequestHandler(ListToolsRequestSchema, async () => ({
     {
       name: "velog_update_post",
       annotations: { title: "포스트 수정", ...OVERWRITE },
-      description: "기존 Velog 포스트를 수정합니다.",
+      description:
+        "기존 Velog 포스트를 수정합니다. 비공개 글을 공개하기 전에 사용자 확인을 받으세요.",
       inputSchema: {
         type: "object",
         properties: {
@@ -256,7 +257,7 @@ server.setRequestHandler(ListToolsRequestSchema, async () => ({
     {
       name: "velog_delete_post",
       annotations: { title: "포스트 삭제", ...OVERWRITE },
-      description: "Velog 포스트를 삭제합니다.",
+      description: "사용자의 명시적 확인을 받은 후 Velog 포스트를 삭제합니다.",
       inputSchema: {
         type: "object",
         properties: {
@@ -306,7 +307,7 @@ server.setRequestHandler(ListToolsRequestSchema, async () => ({
     {
       name: "velog_delete_comment",
       annotations: { title: "댓글 삭제", ...OVERWRITE },
-      description: "Velog 댓글을 삭제합니다.",
+      description: "사용자의 명시적 확인을 받은 후 Velog 댓글을 삭제합니다.",
       inputSchema: {
         type: "object",
         properties: {
@@ -431,7 +432,7 @@ server.setRequestHandler(ListToolsRequestSchema, async () => ({
       name: "velog_get_notifications",
       annotations: { title: "알림 조회", ...READ_ONLY },
       description:
-        "내 Velog의 읽지 않은 알림 수를 가져옵니다. Velog v2 API가 개별 알림 목록을 제공하지 않아 목록은 반환하지 않습니다.",
+        "내 Velog의 읽지 않은 알림 수를 가져옵니다. 읽음 상태를 변경하지 않습니다.",
       inputSchema: {
         type: "object",
         properties: {
@@ -505,7 +506,10 @@ server.setRequestHandler(ListToolsRequestSchema, async () => ({
             type: "string",
             description: "시리즈 URL slug (생략 시 이름으로 자동 생성)",
           },
-          description: { type: "string", description: "시리즈 설명" },
+          description: {
+            type: "string",
+            description: "v3에서는 설명을 생략하세요.",
+          },
         },
         required: ["name"],
       },
@@ -513,7 +517,8 @@ server.setRequestHandler(ListToolsRequestSchema, async () => ({
     {
       name: "velog_update_series",
       annotations: { title: "시리즈 수정", ...OVERWRITE },
-      description: "Velog 시리즈의 이름 또는 URL slug를 수정합니다.",
+      description:
+        "Velog 시리즈의 이름을 수정합니다. URL과 글 순서는 유지됩니다.",
       inputSchema: {
         type: "object",
         properties: {
@@ -521,7 +526,7 @@ server.setRequestHandler(ListToolsRequestSchema, async () => ({
           name: { type: "string", description: "새 시리즈 이름" },
           url_slug: {
             type: "string",
-            description: "새 URL slug (생략 시 이름으로 자동 생성)",
+            description: "기존 URL slug만 허용합니다. 생략을 권장합니다.",
           },
         },
         required: ["series_id", "name"],

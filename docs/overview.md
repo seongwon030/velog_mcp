@@ -6,7 +6,7 @@
 
 Claude가 Velog에 직접 포스트를 작성·발행·수정·삭제할 수 있는 MCP(Model Context Protocol) 서버.
 
-Velog의 공개 API가 없어서 내부 GraphQL API(`v2.velog.io/graphql`)를 리버스 엔지니어링해서 구현함. 파일 업로드는 REST API(`v3.velog.io/api/files/v3/upload`).
+Velog의 공개 API가 없어서 내부 GraphQL API(`v3.velog.io/graphql`)를 리버스 엔지니어링해서 구현함. 파일 업로드는 REST API(`v3.velog.io/api/files/v3/upload`).
 
 ---
 
@@ -19,22 +19,22 @@ src/index.ts  ← 툴 라우터
     ├── tools/draft.ts        세션 메모리에 초안 저장
     ├── tools/publish.ts      writePost mutation
     ├── tools/update.ts       editPost mutation
-    ├── tools/delete.ts       removePost mutation
+    ├── tools/delete.ts       DELETE /api/posts/v3/{id}
     ├── tools/get.ts          post query
     ├── tools/list.ts         posts query (cursor/tag/username 지원)
     ├── tools/upload.ts       REST multipart upload
-    ├── tools/comment.ts      writeComment / editComment / removeComment
+    ├── tools/comment.ts      댓글 조회 GraphQL, 변경 REST
     ├── tools/like.ts         likePost / unlikePost mutation
     ├── tools/search.ts       searchPosts query
     ├── tools/trending.ts     cache.velcdn.com REST API
     ├── tools/trend-report.ts 트렌딩 분석 리포트
-    ├── tools/notifications.ts notifications query
+    ├── tools/notifications.ts REST 미읽음 목록 집계
     ├── tools/reading-list.ts readingList query
     ├── tools/rss.ts          RSS 피드 파싱
-    ├── tools/series.ts       createSeries / appendToSeries / deleteSeries
+    ├── tools/series.ts       시리즈 REST 및 글 편집 GraphQL
     ├── tools/tags.ts         userTags query
     └── tools/temp-posts.ts   posts(temp_only) query
-src/auth.ts   ← GraphQL 요청 래퍼 + 토큰 관리
+src/auth.ts   ← GraphQL 및 REST 요청 래퍼 + 토큰 관리
 src/prompts.ts ← MCP 프롬프트 정의 (prompts/list, prompts/get)
 src/resources.ts ← MCP Apps UI 리소스 (resources/list, resources/read)
 ui/            ← 초안 미리보기 카드 브라우저 코드 (tsc 대상 아님, esbuild로 번들)
@@ -157,7 +157,7 @@ MCP Apps 지원 클라이언트에서는 결과가 `ui://velog/draft-preview` �
 
 ### `velog_delete_post`
 
-포스트 삭제. `removePost` mutation 호출.
+포스트 삭제. `DELETE /api/posts/v3/{id}` 호출.
 
 | 파라미터 | 타입   | 필수 | 설명             |
 | -------- | ------ | ---- | ---------------- |
@@ -211,7 +211,9 @@ MCP Apps 지원 클라이언트에서는 결과가 `ui://velog/draft-preview` �
 
 ### `velog_write_comment`
 
-포스트에 댓글 또는 대댓글 작성. `writeComment` mutation 호출.
+작성·수정 응답에 생성 시각이 없으면 `created_at`은 빈 문자열이다. 작성 응답에 본문이 없으면 제출한 내용을 반환한다.
+
+포스트에 댓글 또는 대댓글 작성. `POST /api/comments/v3` 호출.
 
 | 파라미터   | 타입   | 필수 | 설명                        |
 | ---------- | ------ | ---- | --------------------------- |
@@ -225,7 +227,7 @@ MCP Apps 지원 클라이언트에서는 결과가 `ui://velog/draft-preview` �
 
 ### `velog_update_comment`
 
-댓글 내용 수정. `editComment` mutation 호출.
+댓글 내용 수정. `PATCH /api/comments/v3/{id}` 호출.
 
 | 파라미터   | 타입   | 필수 | 설명           |
 | ---------- | ------ | ---- | -------------- |
@@ -238,7 +240,7 @@ MCP Apps 지원 클라이언트에서는 결과가 `ui://velog/draft-preview` �
 
 ### `velog_delete_comment`
 
-댓글 삭제. `removeComment` mutation 호출.
+댓글 삭제. `DELETE /api/comments/v3/{id}` 호출.
 
 | 파라미터   | 타입   | 필수 | 설명           |
 | ---------- | ------ | ---- | -------------- |
@@ -314,7 +316,7 @@ MCP Apps 지원 클라이언트에서는 결과가 `ui://velog/draft-preview` �
 
 ### `velog_get_notifications`
 
-읽지 않은 알림 수 조회(`notificationCount` query). Velog v2 API가 개별 알림 목록을 제공하지 않아 목록은 반환하지 않는다.
+`GET /api/notifications/v3?is_read=false`의 커서 페이지를 순회해 읽지 않은 알림 수만 반환한다.
 
 | 파라미터     | 타입    | 필수 | 설명                            |
 | ------------ | ------- | ---- | ------------------------------- |
@@ -344,7 +346,7 @@ MCP Apps 지원 클라이언트에서는 결과가 `ui://velog/draft-preview` �
 | -------- | ------ | ---- | ------------ |
 | username | string | ✅   | Velog 유저명 |
 
-반환: `{ items: [{ title, url, published_at, description }] }`
+반환: `{ username, posts: [{ title, url, published_at, description }] }`
 
 ---
 
@@ -358,7 +360,7 @@ MCP Apps 지원 클라이언트에서는 결과가 `ui://velog/draft-preview` �
 
 ### `velog_create_series`
 
-새 시리즈 생성. `createSeries` mutation 호출.
+새 시리즈 생성. `POST /api/series/v3` 호출.
 
 | 파라미터 | 타입   | 필수 | 설명                                  |
 | -------- | ------ | ---- | ------------------------------------- |
@@ -369,9 +371,13 @@ MCP Apps 지원 클라이언트에서는 결과가 `ui://velog/draft-preview` �
 
 ---
 
+### `velog_update_series`
+
+본인의 시리즈 상세를 조회하고 멤버십 ID 순서를 유지한 채 `PATCH /api/series/v3/{id}`로 이름을 바꾼다. 기존 URL 변경과 생성 시 설명 저장은 지원 여부를 확인하지 못해 차단한다.
+
 ### `velog_append_to_series`
 
-포스트를 시리즈에 추가. `appendToSeries` mutation 호출.
+포스트를 시리즈에 추가. `editPost(input)` 호출.
 
 | 파라미터  | 타입   | 필수 | 설명             |
 | --------- | ------ | ---- | ---------------- |
@@ -415,14 +421,17 @@ MCP Apps 지원 클라이언트에서는 결과가 `ui://velog/draft-preview` �
 ### GraphQL 엔드포인트
 
 ```
-POST https://v2.velog.io/graphql
+POST https://v3.velog.io/graphql
 Cookie: access_token=...; refresh_token=...
 Content-Type: application/json
 Origin: https://velog.io
 Referer: https://velog.io/
 ```
 
-- `operationName` 필수 (없으면 일부 mutation null 반환)
+- 작업 이름을 `operationName`에 넣는다. 인증은 `currentUser`로 확인하고 글 조회·변경 변수는 `input`으로 묶는다.
+- GraphQL 오류나 빈 응답은 실패다. 글·댓글·시리즈 삭제는 REST에서 204를 받아야 성공으로 처리한다.
+- 공개 글 조회는 설정 파일이 없어도 동작한다. 글 목록과 본문, 댓글에 사용자명을 생략하면 현재 계정 확인이 필요하다.
+- [공식 웹 코드](https://github.com/velog-io/velog-web/tree/e390d4234febf83b3d31a1bfc86e54f26bdc6625/src/lib)를 참고했다. 계정 변경은 모의 응답으로 검증했다. 실제 발행과 삭제는 별도 사용자 승인이 필요하다.
 - `editPost` / `writePost`는 `thumbnail`, `series_id`, `token` 필드 명시적으로 `null` 전달 필요
 
 ### 파일 업로드 엔드포인트
@@ -438,7 +447,7 @@ FormData 필드: `image` (파일), `type` ("post" | "profile")
 ### 인증
 
 - 토큰 위치: `~/.velog-mcp.json` (0600 권한)
-- `access_token`: ~24시간 TTL, GraphQL 응답 Set-Cookie로 자동 갱신
+- `access_token`: ~24시간 TTL, GraphQL 및 REST 공통 요청의 Set-Cookie로 자동 갱신
 - `refresh_token`: ~30일 TTL, 만료 시 `npx -p velog-mcp-claude velog-mcp-setup` 재실행
 
 ---

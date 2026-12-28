@@ -27,6 +27,8 @@ Claude Code, Claude Desktop, Codex CLI 등 MCP를 지원하는 클라이언트�
 
 ## 시작하기
 
+Velog v3의 공개 글 조회와 검색은 토큰 없이 사용할 수 있습니다. 내 글 관리와 발행에는 1단계 설정이 필요합니다.
+
 ```bash
 # 1. Velog 토큰 저장 (브라우저 DevTools → Cookies → velog.io의 access_token, refresh_token)
 npx -p velog-mcp-claude velog-mcp-setup

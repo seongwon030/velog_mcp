@@ -167,7 +167,7 @@ args = ["-y", "velog-mcp-claude"]
 | --- | --- |
 | `velog_list_series` | 내 시리즈 목록 조회 |
 | `velog_create_series` | 새 시리즈 생성 |
-| `velog_update_series` | 시리즈 이름·URL slug 수정 |
+| `velog_update_series` | 시리즈 이름 수정 (URL과 글 순서 유지) |
 | `velog_append_to_series` | 포스트를 시리즈에 추가 |
 | `velog_delete_series` | 시리즈 삭제 |
 
@@ -215,10 +215,17 @@ args = ["-y", "velog-mcp-claude"]
 | --- | --- |
 | `velog_list_tags` | 내 태그 목록과 태그별 포스트 수 조회 |
 | `velog_list_temp_posts` | 임시저장 포스트 목록 조회 |
-| `velog_get_notifications` | 읽지 않은 알림 수 조회 (개별 알림 목록은 Velog API 미제공) |
+| `velog_get_notifications` | 읽지 않은 알림 수 조회 (읽음 상태 유지) |
 | `velog_get_reading_list` | 읽을 목록(북마크) 조회 |
 
 </details>
+
+## Velog v3 사용 시 주의할 점
+
+- 공개 글 목록·본문·댓글은 `username`을 지정하면 계정 설정 없이 조회할 수 있습니다. 생략하면 로그인한 사용자의 글을 조회합니다.
+- 시리즈 생성 시 `description`은 생략하세요. 기존 시리즈의 `url_slug` 변경과 설명 저장은 지원 여부를 확인하지 못해 요청 전에 중단합니다. 시리즈에 글을 추가할 때 이미 다른 시리즈에 속한 글은 옮기지 않습니다.
+- 글 수정에서 생략한 공개 범위와 임시저장 상태는 유지합니다. 비공개 글을 공개로 전환할 때도 본문과 공개 범위를 확인하세요.
+- Velog에서 추가 인증을 요구하면 웹에서 확인하세요. 발행·수정·삭제 결과를 확인할 수 없는 경우에는 재시도 전에 실제 글 목록을 먼저 확인하세요.
 
 ## git 커밋 → 블로그 초안
 

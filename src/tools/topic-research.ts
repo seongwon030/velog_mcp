@@ -34,6 +34,8 @@ export async function topicResearch(params: {
     ),
   );
 
+  if (postDetails.length && postDetails.every((post) => post === null))
+    throw new Error("트렌딩 글의 태그를 불러오지 못했습니다.");
   // Aggregate tag frequency from trending posts
   const tagMap = new Map<
     string,
